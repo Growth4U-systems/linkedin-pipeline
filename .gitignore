@@ -1,0 +1,28 @@
+# Credentials
+config/.env
+*.env
+SCRIPTS/metricool/.env
+
+# Generated artifacts
+OUTPUTS/_internal/built/*.html
+OUTPUTS/_internal/published-pdfs/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Local data
+OUTPUTS/news/*.json
+OUTPUTS/drafts/*.json
+!sample-data/news/*.json.example
+!sample-data/drafts/*.json.example

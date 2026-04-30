@@ -1,0 +1,64 @@
+{
+  "id": "d-2026-04-29-1",
+  "sourceItemId": "ai-mkt-3",
+  "title": "El driver clave en paid social ya no es la audiencia, es el creativo",
+  "hook": "Andromeda de Meta acaba de confirmar lo que vimos hace dos años en Bnext.",
+  "day": null,
+  "time": null,
+  "date": null,
+  "postText": "Andromeda de Meta acaba de confirmar lo que vimos hace dos años en Bnext.\n\nEl creativo pesa más que el targeting. PUNTO.\n\nMismos creativos rendían distinto al cambiar de feed. Misma audiencia. Mismo bid. CPA ±40%.\n\nNo es el optimizador de audiencias el que mueve la aguja. Es la combinación creativo + contexto + frecuencia.\n\nMi take operacional para 2026:\n\n1. Mata el rol de \"optimizador de audiencias\" en tu agencia. Ya no aporta.\n\n2. Sube el ratio creatives/account manager. Cinco creativos nuevos por semana mínimo.\n\n3. Mide creative fatigue por feed, no por campaign. Lo que aguanta en Reels muere en Stories en 4 días.\n\nEsto no es optimización marginal. Es restructurar el equipo paid de aquí a Q3.\n\nEn Growth Systems lo aplicamos con dos clientes hace 6 meses, CAC bajó 18% sin tocar bid management.\n\n¿Tu agencia sigue cobrándote por gestión de audiencias? Renegocia.",
+  "userTake": "Confirmo full",
+  "userAnclaje": "Bnext",
+  "cta": "Comentar",
+  "slides": [
+    {
+      "type": "cover",
+      "title": "El creativo pesa más que el targeting",
+      "sub": "Andromeda de Meta lo confirma · 2026"
+    },
+    {
+      "type": "body",
+      "title": "El dato",
+      "text": "Mismos creativos, distinto feed → CPA ±40%."
+    },
+    {
+      "type": "body",
+      "title": "Lo que pasa",
+      "text": "Andromeda prioriza creative quality sobre segmentación.\nEl targeting clásico se queda obsoleto."
+    },
+    {
+      "type": "body",
+      "title": "Mi caso (Bnext)",
+      "text": "Hace 2 años ya lo veíamos.\nMismo bid, misma audiencia, CPA volaba."
+    },
+    {
+      "type": "body",
+      "title": "Acción 1",
+      "text": "Mata al optimizador de audiencias en tu agencia. Ya no aporta valor."
+    },
+    {
+      "type": "body",
+      "title": "Acción 2",
+      "text": "Ratio creativos/account manager arriba.\n5 nuevos por semana mínimo."
+    },
+    {
+      "type": "body",
+      "title": "Acción 3",
+      "text": "Mide creative fatigue por feed, no por campaign.\nReels y Stories tienen ciclos distintos."
+    },
+    {
+      "type": "body",
+      "title": "Resultado",
+      "text": "Aplicado en 2 clientes Growth Systems: CAC -18% sin tocar bid management."
+    },
+    {
+      "type": "cta",
+      "title": "¿Tu agencia sigue cobrándote por gestión de audiencias?",
+      "text": "Coméntame qué cambia tu agencia en 2026 y por qué."
+    }
+  ],
+  "createdAt": "2026-04-29T08:50:00Z",
+  "published": false,
+  "approved": false,
+  "slug": "creativo-vs-targeting"
+}

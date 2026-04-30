@@ -1,0 +1,11 @@
+{
+  "generatedAt": "2026-04-29T07:08:00Z",
+  "totalItems": 25,
+  "sectors": [
+    {"id": "ai-mkt", "count": 5},
+    {"id": "growth-cac", "count": 5},
+    {"id": "b2b-saas", "count": 5},
+    {"id": "ecommerce", "count": 5},
+    {"id": "positioning", "count": 5}
+  ]
+}

@@ -1,0 +1,515 @@
+<!doctype html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Linkedin Content Pipeline",
+  "schemaVersion": 1,
+  "description": "Pipeline LinkedIn unificado de Alfonso. Pestaña Pool (25 noticias del batch diario con angulos en su voz) y Calendario (drafts redactados, vista semanal). Datos embebidos sin bridge bash. Se actualiza desde el scheduled task batch o tras redactar drafts.",
+  "mcpTools": [],
+  "mcpServerNames": []
+}
+</script>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>LinkedIn Content Pipeline</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light; --navy: #032149; --navy-2: #0a2e5c; --mint: #3ECDA5; --teal: #0FAEC1; --blue: #45B6F7; --ink: #0c1726; --ink-mut: #4a5668; --bg: #f6f8fb; --card: #ffffff; --border: #e3e8ef; --shadow: 0 1px 2px rgba(3,33,73,.06), 0 4px 12px rgba(3,33,73,.04); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+
+  header.top { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%); color: #fff; padding: 18px 24px; display: flex; align-items: center; gap: 16px; }
+  header.top h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  header.top .sub { margin-left: auto; font-size: 13px; opacity: .75; }
+  header.top .save-ind { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); white-space: nowrap; opacity: .6; }
+  .wordmark { font-weight: 800; font-size: 22px; letter-spacing: -.02em; }
+  .wordmark .g { color: #fff; }
+  .wordmark .m { color: var(--mint); }
+
+  nav.tabs { background: #fff; border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; gap: 4px; position: sticky; top: 0; z-index: 10; }
+  nav.tabs button { background: transparent; border: 0; padding: 14px 18px; font: inherit; font-size: 13.5px; font-weight: 500; color: var(--ink-mut); cursor: pointer; border-bottom: 2px solid transparent; }
+  nav.tabs button:hover { color: var(--navy); }
+  nav.tabs button.active { color: var(--navy); border-bottom-color: var(--mint); font-weight: 700; }
+  nav.tabs button .count { background: #eef2f7; color: var(--ink-mut); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; margin-left: 6px; }
+  nav.tabs button.active .count { background: var(--mint); color: #03251a; }
+
+  main { padding: 22px 28px 60px; max-width: 1280px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  h2.panel-title { margin: 6px 0 4px; font-size: 22px; color: var(--navy); }
+  .panel-lead { color: var(--ink-mut); margin: 0 0 14px; font-size: 13.5px; }
+  .panel-lead code { background: #eef2f7; padding: 2px 8px; border-radius: 4px; color: var(--navy); font-size: 12.5px; }
+
+  /* === POOL TAB === */
+  .meta-bar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 10px 14px; background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%); border: 1px solid #86efac; border-left: 4px solid var(--mint); border-radius: 10px; margin-bottom: 18px; font-size: 13px; }
+  .meta-bar .meta-status { font-weight: 700; color: #047857; flex: 1; }
+  .meta-bar .meta-info { font-size: 11.5px; color: var(--ink-mut); }
+  .meta-bar code { background: rgba(0,0,0,.06); padding: 1px 6px; border-radius: 4px; font-size: 11px; }
+  .filter-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; font-size: 12px; }
+  .filter-bar .fb-label { color: var(--ink-mut); font-weight: 600; }
+  .filter-bar .fb-chip { padding: 4px 10px; border: 1px solid var(--border); border-radius: 99px; cursor: pointer; font-weight: 600; color: var(--ink); background: #fff; }
+  .filter-bar .fb-chip:hover { border-color: var(--navy); }
+  .filter-bar .fb-chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .sectors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 18px; }
+  .sector-card { background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--sector-color, var(--mint)); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+  .sector-card .sector-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .sector-card .sector-tag { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; background: var(--sector-color, var(--mint)); color: #fff; }
+  .sector-card .sector-label { font-weight: 700; font-size: 15px; color: var(--navy); flex: 1; }
+  .sector-card .sector-count { font-size: 11px; color: var(--ink-mut); font-weight: 600; }
+  .sector-card .sector-desc { font-size: 12px; color: var(--ink-mut); margin: 0 0 12px; }
+  .news-list { display: flex; flex-direction: column; gap: 10px; }
+  .news-item { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+  .news-item:hover { border-color: var(--navy); }
+  .news-item .news-num { display: inline-block; min-width: 22px; height: 22px; line-height: 22px; text-align: center; background: var(--navy); color: var(--mint); border-radius: 99px; font-size: 11px; font-weight: 700; margin-right: 8px; }
+  .news-item .news-title { font-weight: 600; font-size: 13.5px; line-height: 1.35; margin-bottom: 4px; color: var(--ink); display: inline; }
+  .news-item .news-meta { font-size: 10.5px; color: var(--teal); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin: 4px 0 6px; }
+  .news-item .news-summary { font-size: 12px; color: var(--ink-mut); line-height: 1.5; margin-bottom: 8px; }
+  .news-item .news-angle { font-size: 12.5px; color: var(--ink); line-height: 1.55; padding: 9px 11px; background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%); border-left: 3px solid var(--mint); border-radius: 0 6px 6px 0; margin-bottom: 8px; }
+  .news-item .news-angle .na-label { font-size: 10px; font-weight: 700; color: #047857; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; display: block; }
+  .news-item .news-actions { display: flex; gap: 6px; align-items: center; }
+  .news-item .news-url { padding: 3px 10px; font-size: 10.5px; color: var(--teal); text-decoration: none; border: 1px solid var(--border); border-radius: 6px; font-weight: 600; }
+  .news-item .news-url:hover { border-color: var(--teal); background: #f0fdfd; }
+
+  /* === CALENDAR TAB === */
+  .week-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .week-nav .month-label { font-size: 18px; font-weight: 700; color: var(--navy); flex: 1; }
+  .week-nav button { background: #fff; border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink); }
+  .week-nav button:hover { border-color: var(--navy); }
+  .week-grid { display: grid; grid-template-columns: repeat(5, 1fr); background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+  .day-cell { border-right: 1px solid var(--border); padding: 14px 12px; min-height: 220px; display: flex; flex-direction: column; }
+  .day-cell:last-child { border-right: 0; }
+  .day-cell.today { background: #fbfcfe; box-shadow: inset 3px 0 0 var(--mint); }
+  .day-cell .day-name { font-size: 10px; text-transform: uppercase; color: var(--ink-mut); letter-spacing: 0.05em; font-weight: 700; }
+  .day-cell .day-num { font-weight: 700; font-size: 20px; color: var(--navy); margin: 2px 0 12px; }
+  .day-cell.today .day-num { color: var(--mint); }
+  .day-cell .day-empty { font-size: 11px; color: #c4cdd6; text-align: center; padding: 18px 0; }
+  .draft-tile { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px; margin-bottom: 10px; cursor: pointer; box-shadow: 0 1px 3px rgba(3,33,73,.06); }
+  .draft-tile:hover { border-color: var(--navy); }
+  .draft-tile .tile-cover { aspect-ratio: 1/1; background: linear-gradient(155deg, #02132a, var(--navy)); border-radius: 6px; padding: 8px; color: #fff; position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+  .draft-tile .tile-cover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, var(--mint), var(--teal)); }
+  .draft-tile .tile-cover .tile-badge { font-size: 7px; font-weight: 700; text-transform: uppercase; color: var(--mint); letter-spacing: 0.05em; }
+  .draft-tile .tile-cover .tile-cover-title { font-size: 10.5px; font-weight: 800; line-height: 1.2; }
+  .draft-tile .tile-cover .tile-cover-foot { font-size: 7px; color: rgba(255,255,255,.45); font-weight: 600; text-transform: uppercase; }
+  .draft-tile .tile-title { font-size: 11.5px; font-weight: 600; line-height: 1.3; margin: 8px 2px 4px; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .draft-tile .tile-slug { font-size: 9.5px; font-family: Menlo, monospace; color: var(--teal); padding: 2px 6px; background: #f0fdfd; border-radius: 4px; display: inline-block; margin: 0 2px 6px; max-width: calc(100% - 4px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .draft-tile .tile-meta { display: flex; gap: 6px; align-items: center; padding: 0 2px; font-size: 10px; color: var(--ink-mut); }
+  .draft-tile .tile-time { font-weight: 700; color: var(--navy); }
+  .status-pill { padding: 1px 7px; border-radius: 99px; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+  .status-pill.borrador { background: #fef3c7; color: #92400e; }
+  .status-pill.aprobado { background: #dbeafe; color: #1e40af; }
+  .status-pill.publicado { background: var(--mint); color: #03251a; }
+  .backlog-section { margin-bottom: 18px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+  .backlog-toggle { width: 100%; background: linear-gradient(135deg, #fef3c7 0%, #fffbeb 100%); border: 0; border-bottom: 1px solid var(--border); padding: 14px 18px; cursor: pointer; display: flex; align-items: center; gap: 12px; font: inherit; }
+  .backlog-toggle .bt-arrow { font-size: 14px; color: var(--navy); transition: transform .2s; }
+  .backlog-toggle.expanded .bt-arrow { transform: rotate(90deg); }
+  .backlog-toggle .bt-title { font-weight: 700; color: var(--navy); flex: 1; text-align: left; font-size: 14px; }
+  .backlog-toggle .bt-count { background: #92400e; color: #fef3c7; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 99px; }
+  .backlog-list { padding: 14px 18px; display: none; flex-wrap: wrap; gap: 12px; }
+  .backlog-section.expanded .backlog-list { display: flex; }
+  .backlog-tile { width: 220px; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px; cursor: pointer; transition: all .12s; }
+  .backlog-tile:hover { border-color: var(--navy); transform: translateY(-1px); box-shadow: 0 3px 10px rgba(3,33,73,.10); }
+  .empty-state { text-align: center; padding: 80px 24px; color: var(--ink-mut); font-size: 14px; background: #fff; border: 1px dashed var(--border); border-radius: 12px; line-height: 1.7; }
+  .empty-state .es-big { font-size: 32px; margin-bottom: 12px; }
+  .empty-state code { background: #eef2f7; padding: 2px 8px; border-radius: 4px; color: var(--navy); font-size: 12.5px; }
+  .below-row { display: grid; grid-template-columns: 420px 1fr; gap: 22px; margin-top: 24px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; box-shadow: var(--shadow); }
+  .card h3 { margin: 0 0 12px; font-size: 13px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: 0.04em; }
+  .stats { display: flex; flex-direction: column; gap: 12px; font-size: 13px; color: var(--ink-mut); }
+  .stats .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  .stats .stat-row:last-child { border-bottom: 0; }
+  .stats .stat-val { font-weight: 700; color: var(--navy); font-size: 15px; }
+
+  /* === MODAL === */
+  .modal-bg { position: fixed; inset: 0; background: rgba(3,23,38,.65); z-index: 100; display: none; align-items: center; justify-content: center; padding: 30px; }
+  .modal-bg.open { display: flex; }
+  .modal-body { background: #fff; border-radius: 14px; max-width: 940px; width: 100%; max-height: 92vh; overflow: auto; }
+  .modal-head { display: flex; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); gap: 10px; }
+  .modal-head h3 { margin: 0; flex: 1; font-size: 16px; color: var(--navy); }
+  .modal-close { background: transparent; border: 0; font-size: 24px; cursor: pointer; color: var(--ink-mut); padding: 0 4px; }
+  .modal-content { padding: 22px; }
+  .modal-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  @media (max-width: 880px) { .modal-cols { grid-template-columns: 1fr; } }
+  .slide { aspect-ratio: 1/1; width: 100%; max-width: 420px; margin: 0 auto 16px; border-radius: 16px; background: linear-gradient(155deg, #041a3a, var(--navy)); color: #fff; padding: 38px 36px 30px; position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; box-shadow: 0 16px 48px rgba(3,33,73,.30); }
+  .slide::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, var(--mint), var(--teal), var(--blue)); }
+  .slide .brand-top { display: inline-flex; align-items: center; gap: 6px; font-size: 9.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--mint); padding: 4px 10px; border: 1px solid rgba(62,205,165,.35); border-radius: 99px; background: rgba(62,205,165,.08); align-self: flex-start; }
+  .slide .brand-top .dot { width: 6px; height: 6px; background: var(--mint); border-radius: 50%; }
+  .slide .s-title { font-size: 30px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.12; margin: 0; }
+  .slide .s-sub { font-size: 16px; color: rgba(255,255,255,.78); margin-top: 10px; }
+  .slide .s-text { font-size: 17px; line-height: 1.42; color: rgba(255,255,255,.94); white-space: pre-line; }
+  .slide .s-body-wrap { display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: center; }
+  .slide .s-foot { display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: rgba(255,255,255,.55); padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); }
+  .slide .s-num { position: absolute; top: 22px; right: 26px; font-size: 40px; font-weight: 800; color: transparent; -webkit-text-stroke: 1.2px rgba(62,205,165,.42); }
+  .slide.cover .s-title { font-size: 38px; line-height: 1.05; }
+  .slide.cta .s-title { color: var(--mint); font-size: 28px; }
+  .slide.cta .s-text { font-size: 18px; padding: 14px 16px; border-left: 3px solid var(--mint); background: rgba(62,205,165,.08); border-radius: 0 10px 10px 0; }
+  .slide-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 420px; margin: 0 auto; }
+  .slide-nav .indicator { font-size: 11px; color: var(--ink-mut); font-weight: 600; }
+  .slide-nav .dots { display: flex; gap: 5px; flex: 1; justify-content: center; }
+  .slide-nav .dots span { width: 6px; height: 6px; background: #d5dbe3; border-radius: 50%; }
+  .slide-nav .dots span.on { background: var(--navy); }
+  .slide-nav button { background: #fff; border: 1px solid var(--border); padding: 4px 10px; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink); font-weight: 700; }
+  .pub-linkedin { background: #fff; border: 1px solid #dcdfe4; border-radius: 10px; padding: 14px 16px; }
+  .pub-linkedin .li-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .pub-linkedin .li-avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, var(--navy), var(--navy-2)); color: var(--mint); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex-shrink: 0; }
+  .pub-linkedin .li-name { font-weight: 700; font-size: 13px; }
+  .pub-linkedin .li-title { font-size: 11px; color: var(--ink-mut); margin-top: 1px; }
+  .pub-linkedin .li-when { font-size: 10.5px; color: var(--ink-mut); margin-top: 3px; }
+  .pub-linkedin .li-body { font-size: 13px; line-height: 1.55; white-space: pre-wrap; max-height: 320px; overflow-y: auto; padding: 4px 2px; }
+  .pub-linkedin .li-carousel-hint { margin-top: 12px; padding: 8px 12px; background: #f6f8fb; border: 1px dashed #b8c5d3; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-mut); }
+  .pub-linkedin .li-carousel-hint .li-cs-icon { width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: var(--mint); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; flex-shrink: 0; }
+  .modal-actions { display: flex; gap: 10px; padding: 14px 22px 22px; border-top: 1px solid var(--border); margin-top: 16px; align-items: center; flex-wrap: wrap; }
+  .modal-actions .modal-meta { font-size: 12px; color: var(--ink-mut); flex: 1; }
+  .modal-actions .modal-meta strong { color: var(--ink); }
+  .modal-actions button { padding: 8px 14px; border-radius: 6px; font: inherit; font-size: 12.5px; font-weight: 600; border: 1px solid var(--border); background: #fff; color: var(--ink); cursor: pointer; }
+  .modal-actions button.publish-btn { background: var(--mint); border-color: var(--mint); color: #03251a; font-weight: 700; }
+  .modal-actions button.publish-btn.is-published { background: #eef2f7; border-color: var(--border); color: var(--ink-mut); }
+
+  @media (max-width: 880px) {
+    .sectors-grid { grid-template-columns: 1fr; }
+    .week-grid { grid-template-columns: repeat(2, 1fr); }
+    .below-row { grid-template-columns: 1fr; }
+    main { padding: 16px 12px 60px; }
+    header.top .sub { display: none; }
+  }
+  @media (max-width: 520px) {
+    .week-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="wordmark"><span class="g">growth</span><span class="m">4u</span></span>
+  <h1>Content Pipeline</h1>
+  <span class="save-ind">datos embebidos</span>
+  <div class="sub">Alfonso · Growth Systems</div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="pool" class="active">Pool de noticias <span class="count" id="poolCount">0</span></button>
+  <button data-tab="cal">Calendario <span class="count" id="calCount">0</span></button>
+</nav>
+
+<main>
+  <!-- POOL TAB -->
+  <section id="panel-pool" class="panel active">
+    <h2 class="panel-title">Pool de noticias del día</h2>
+    <p class="panel-lead">Para curar las que quieres convertir en drafts, di <code>"que tenemos hoy"</code> en el chat. Para refrescar el batch, di <code>"actualiza el news pool"</code>.</p>
+    <div id="metaBar" class="meta-bar">
+      <div class="meta-status" id="metaStatus">--</div>
+      <div class="meta-info" id="metaInfo">--</div>
+    </div>
+    <div class="filter-bar">
+      <span class="fb-label">Filtrar sector:</span>
+      <button class="fb-chip active" data-sec="all">Todos</button>
+      <button class="fb-chip" data-sec="ai-mkt">AI/MKT</button>
+      <button class="fb-chip" data-sec="growth-cac">Growth</button>
+      <button class="fb-chip" data-sec="b2b-saas">SaaS</button>
+      <button class="fb-chip" data-sec="ecommerce">Ecom</button>
+      <button class="fb-chip" data-sec="positioning">Pos</button>
+    </div>
+    <div id="sectorsGrid" class="sectors-grid"></div>
+  </section>
+
+  <!-- CALENDAR TAB -->
+  <section id="panel-cal" class="panel">
+    <h2 class="panel-title">Calendario editorial</h2>
+    <p class="panel-lead">Drafts redactados desde el chat por <code>linkedin-pipeline-redactor</code>. Lectura pura — para añadir drafts nuevos, di <code>"que tenemos hoy"</code> y elige números.</p>
+    <div class="week-nav">
+      <div class="month-label" id="monthLabel">--</div>
+      <button data-shift="-1">‹ Semana ant.</button>
+      <button data-shift="0">Hoy</button>
+      <button data-shift="1">Semana sig. ›</button>
+    </div>
+    <div id="backlogSection" class="backlog-section" style="display:none">
+      <button type="button" class="backlog-toggle" id="backlogToggle">
+        <span class="bt-arrow">▶</span>
+        <span class="bt-title">Backlog · drafts sin programar</span>
+        <span class="bt-count" id="backlogCount">0</span>
+      </button>
+      <div class="backlog-list" id="backlogList"></div>
+    </div>
+    <div id="emptyState" class="empty-state" style="display:none">
+      <div class="es-big">📅</div>
+      <div>Sin drafts en esta semana.</div>
+      <div style="margin-top:10px">Di <code>"que tenemos hoy"</code> en el chat y elige las noticias que quieres redactar.</div>
+    </div>
+    <div class="week-grid" id="weekGrid"></div>
+    <div class="below-row">
+      <div class="card"><h3>Resumen del pipeline</h3><div class="stats" id="stats"></div></div>
+      <div class="card"><h3>Cadencia</h3><div style="font-size:13px;color:var(--ink-mut);line-height:1.7">Martes <strong style="color:var(--navy)">09:30</strong> · Miércoles <strong style="color:var(--navy)">08:45</strong> · Jueves <strong style="color:var(--navy)">09:15</strong><br>Viernes <strong style="color:var(--navy)">10:00</strong> opcional si batch >3</div></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="modal">
+  <div class="modal-body">
+    <div class="modal-head"><h3 id="modalTitle">Draft</h3><button class="modal-close" data-action="close">×</button></div>
+    <div class="modal-content">
+      <div class="modal-cols">
+        <div>
+          <div id="slideHost"></div>
+          <div class="slide-nav"><button data-action="prev">‹</button><span class="indicator" id="slideInd">1/9</span><div class="dots" id="slideDots"></div><button data-action="next">›</button></div>
+        </div>
+        <div><div id="liPreview"></div></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <div class="modal-meta" id="modalMeta">--</div>
+      <button id="publishBtn" class="publish-btn" data-action="publish">Marcar publicado</button>
+      <button data-action="close">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SECTORS = [
+  {"id":"ai-mkt","label":"AI + Marketing","tag":"AI/MKT","color":"#A855F7","desc":"AI tools, features, content strategy."},
+  {"id":"growth-cac","label":"Growth & CAC","tag":"GROWTH","color":"#0FAEC1","desc":"Acquisition, paid media, atribucion."},
+  {"id":"b2b-saas","label":"B2B SaaS","tag":"SAAS","color":"#3ECDA5","desc":"PLG, activacion, retencion, pricing."},
+  {"id":"ecommerce","label":"Ecommerce","tag":"ECOM","color":"#45B6F7","desc":"DTC, CRO, ad platforms, retention."},
+  {"id":"positioning","label":"Positioning","tag":"POS","color":"#FF8A4C","desc":"Category creation, narrative, homepage."}
+];
+
+const NEWS = {"_meta": {"generatedAt": "2026-04-29T07:08:00Z", "totalItems": 25, "sectors": [{"id": "ai-mkt", "count": 5}, {"id": "growth-cac", "count": 5}, {"id": "b2b-saas", "count": 5}, {"id": "ecommerce", "count": 5}, {"id": "positioning", "count": 5}]}, "ai-mkt": {"sectorId": "ai-mkt", "label": "AI + Marketing", "generatedAt": "2026-04-29T07:08:00Z", "items": [{"id": "ai-mkt-0", "title": "Adobe construye herramientas AI y agentic para marcas, con un ojo en la adopcion real", "source": "Marketing Brew", "date": "2026-04-28", "summary": "Adobe lanza nuevas suites agenticas pero su preocupacion publica es que las marcas adopten lo lanzado. La penetracion sigue por debajo del hype.", "url": "https://www.marketingbrew.com/stories/2026/04/28/adobe-ai-agentic-tools-brands-adoption-strategy", "proposedAngle": "Confirmo + matiz: las suites grandes meten agentes, pero la pregunta no es si los lanzan, es si la gente los usa. En NovaTech probamos Adobe agentic features 2 semanas, adoption 8%. El agente no funciona sin el rediseno del workflow."}, {"id": "ai-mkt-1", "title": "Eva Live lanza Eva Brain, agente AI autonomo de marketing que pretende sustituir agencias", "source": "GlobeNewswire", "date": "2026-04-28", "summary": "Eva Live (NASDAQ: GOAI) saca Eva Brain, un agente AI que dice ejecutar el ciclo completo de campana en Google Ads, Meta, TikTok, Taboola y Outbrain sin equipo humano.", "url": "https://www.globenewswire.com/news-release/2026/04/28/3282598/0/en/eva-live-inc-nasdaq-goai-launches-eva-brain-a-fully-autonomous-ai-marketing-agent-designed-to-replace-traditional-advertising-agencies.html", "proposedAngle": "Hot take: agente autonomo suena bien hasta que ves como crea creativos. En Bnext probamos auto-pilots Meta y bajaron ROAS 22% en 3 semanas. El agente sustituye al trafficker, no al estratega."}, {"id": "ai-mkt-2", "title": "Trafico desde AI a webs retail US sube 393% YoY en Q1 2026", "source": "Adobe / Marketing Brew", "date": "2026-04-28", "summary": "Datos de Adobe: el trafico que llega a retailers desde origen AI (chatbots, search generativo) explota un 393% interanual en el primer trimestre.", "url": "https://www.marketingbrew.com/stories/2026/04/28/adobe-ai-agentic-tools-brands-adoption-strategy", "proposedAngle": "Confirmo + accion urgente: si tu producto no aparece cuando un LLM responde, te estan saltando. En NovaTech rehice el structured data del PDP la semana pasada para que ChatGPT lo pueda leer. La nueva SEO no es para Google."}, {"id": "ai-mkt-3", "title": "Meta abre el Business AI assistant a anunciantes y agencias en mercados globales con soporte en idiomas locales", "source": "Marketing Brew", "date": "2026-04-28", "summary": "Meta extiende el assistant a US, Europa, Africa, Oriente Medio, Asia y Latam con soporte multilenguaje local.", "url": "https://www.marketingbrew.com/stories/2026/04/28/adobe-ai-agentic-tools-brands-adoption-strategy", "proposedAngle": "Matiz: que este en local-language no significa que entienda tu mercado. En FreshBrand probamos Meta AI assistant en espanol, copy correcto pero referencias culturales 0. La traduccion no es localizacion."}, {"id": "ai-mkt-4", "title": "Amazon Ads extiende su AI Video Generator a Australia: 6 variantes desde una imagen", "source": "Marketing Brew", "date": "2026-04-28", "summary": "El generador de video de Amazon expande mercado y promete 6 opciones de video por producto desde imagen, video existente o pagina del producto.", "url": "https://www.marketingbrew.com/stories/2026/04/28/adobe-ai-agentic-tools-brands-adoption-strategy", "proposedAngle": "Caso aplicable: 6 variantes en 1 click es democratizar lo bueno y lo malo. En 2 clientes ecommerce pasamos de 4 anuncios/mes a 40, ROAS bajo 18% por dilucion. Mas volumen no es mas ROAS si no curas."}]}, "growth-cac": {"sectorId": "growth-cac", "label": "Growth & CAC", "generatedAt": "2026-04-29T07:08:00Z", "items": [{"id": "growth-cac-0", "title": "Empresas que usan AI logran hasta 50% de reduccion en costes de adquisicion", "source": "Genesys Growth", "date": "2026-04-27", "summary": "El 88% de marketers usa AI a diario y los heavy users reportan reducciones de CAC de hasta 50%, segun el ultimo benchmark.", "url": "https://genesysgrowth.com/blog/customer-acquisition-cost-benchmarks-for-marketing-leaders", "proposedAngle": "Hot take: el 50% es titular vacio. La cifra real depende del baseline — si tu CAC era inflado por mal targeting, si; si ya estabas optimizado, sacas 5%. En Bnext el AI optimization movio 8%, no 50%."}, {"id": "growth-cac-1", "title": "CAC sube 40-60% desde 2023 (+222% en 8 anos)", "source": "Foundry CRO / GenesysGrowth", "date": "2026-04-26", "summary": "Benchmark agregado B2B + B2C: el coste de adquirir cliente lleva 8 anos subiendo, +60% solo en los ultimos 5.", "url": "https://genesysgrowth.com/blog/customer-acquisition-cost-benchmarks-for-marketing-leaders", "proposedAngle": "Confirmo full: +60% en mis clientes ecommerce, no en SaaS B2B. En NovaTech CAC subio 47% en 18 meses. La salida no es bajar CAC, es subir LTV. Si sigues ensenando CAC en el board, has perdido la batalla."}, {"id": "growth-cac-2", "title": "El SaaS mediano gasta 2 dolares por cada dolar de ARR nuevo", "source": "GTM 8020 / SaaS Hero", "date": "2026-04-25", "summary": "El median SaaS necesita gastar $2 para acquir $1 de ARR. La eficiencia ha caido y el payback medio se aleja del benchmark de 12 meses.", "url": "https://www.gtm8020.com/blog/customer-acquisition-cost-statistics", "proposedAngle": "Matiz peligroso: el ratio dice eficiencia, pero ignora payback period. En DataFlow gastamos $1.80 por $1 de ARR pero payback de 16 meses, no 6. Tu CFO mira payback, no ratio. Cambia la metrica del board."}, {"id": "growth-cac-3", "title": "LinkedIn Ads CAC 1.8x mas alto que Google Ads en B2B", "source": "SaaS Hero", "date": "2026-04-24", "summary": "LinkedIn Ads cuesta entre $100 y $500 por adquisicion B2B, casi el doble que Google. El premium se paga por intent y por seniority del audience.", "url": "https://www.saashero.net/google-ppc/ltv-cac-ratio-performance-marketing/", "proposedAngle": "Confirmo: LinkedIn paga premium por intent B2B. En DataFlow CPL LinkedIn 220 EUR vs Google 110 EUR pero close rate 4x. Hot take: dejad de comparar CPCs, comparad cost per closed deal."}, {"id": "growth-cac-4", "title": "Referrals siguen siendo el canal mas eficiente: 141-200 USD por cliente", "source": "GenesysGrowth", "date": "2026-04-26", "summary": "Frente a paid ($802 medio en B2B) y organico ($500-1500), los referrals quedan a 141-200 USD pero estan infrautilizados.", "url": "https://genesysgrowth.com/blog/customer-acquisition-cost-benchmarks-for-marketing-leaders", "proposedAngle": "Confirmo + accion urgente: el canal mas barato sigue siendo el mas infrautilizado. En NovaTech montamos referral en 6 semanas y paso a 12% del new revenue. Si no tienes programa de referidos en 2026, estas dejando dinero en la mesa."}]}, "b2b-saas": {"sectorId": "b2b-saas", "label": "B2B SaaS", "generatedAt": "2026-04-29T07:08:00Z", "items": [{"id": "b2b-saas-0", "title": "Brecha entre top y media en NRR: 130%+ vs 106%", "source": "SaaS Mag / Optifai", "date": "2026-04-27", "summary": "La media industria de NRR esta en 106%, pero los top performers superan 130%. La distancia entre los dos cuartiles ha crecido en 2026.", "url": "https://optif.ai/learn/questions/b2b-saas-net-revenue-retention-benchmark/", "proposedAngle": "Confirmo full: la brecha entre top y media es la metrica que define el negocio. En DataFlow medimos NRR por cohorte y descubrimos que los clientes onboarded por sales tenian NRR 142% vs 89% por self-serve. La onboarding decide tu valuacion."}, {"id": "b2b-saas-1", "title": "Expansion ya supone 40-50% del nuevo ARR en SaaS top", "source": "SaaS Mag", "date": "2026-04-26", "summary": "El expansion revenue (upsell + cross-sell + seat growth) representa entre 40% y 50% del nuevo ARR en empresas mid-market y enterprise.", "url": "https://medium.com/@daccord7/why-net-revenue-retention-is-the-real-saas-key-performance-indicator-for-2026-283f8fc33070", "proposedAngle": "Confirmo + accion operacional: la growth esta dentro de la base, no fuera. En DataFlow rediseñamos el motion: account managers con quota de expansion, no de retencion. NRR paso de 102% a 118% en 2 trimestres."}, {"id": "b2b-saas-2", "title": "39% de startups Series A son self-serve / PLG (DevTools 50%)", "source": "Data-Mania / SaaS Capital", "date": "2026-04-25", "summary": "Sobre 474 empresas analizadas, 39% en Series A operan PLG o self-serve. En DevTools la cifra sube al 50%.", "url": "https://www.data-mania.com/blog/b2b-saas-benchmarks-2026-annual-report/", "proposedAngle": "Matiz: PLG esta sobreusado como termino. En realidad es self-serve mas una capa de sales. En 2 clientes SaaS implementamos product-qualified leads + sales-assist y conversion subio 3.2x vs marketing-qualified. PLG sin sales hybrid no funciona."}, {"id": "b2b-saas-3", "title": "Onboarding sigue siendo el predictor numero 1 de churn — 20% del voluntary churn", "source": "ChartMogul / Recurly", "date": "2026-04-24", "summary": "Mas del 20% del churn voluntario se atribuye directamente a un mal onboarding. Los primeros 30 dias deciden la retention curve.", "url": "https://chartmogul.com/reports/saas-retention-the-new-normal/", "proposedAngle": "Confirmo full + accion urgente: el 20% es solo lo que ves. El churn invisible (no-renewals) suma otro 15-20%. En DataFlow rediseñamos los primeros 14 dias, time-to-value bajo de 23 a 6 dias, retention D90 +34%. El onboarding es el producto."}, {"id": "b2b-saas-4", "title": "SMB Fintech CAC medio 1.450 USD vs B2B SaaS general 702 USD", "source": "Data-Mania", "date": "2026-04-25", "summary": "El CAC en SMB Fintech mas que dobla al de B2B SaaS general. La diferencia se explica por compliance, ciclos de venta y sensibilidad al precio.", "url": "https://www.data-mania.com/blog/cac-benchmarks-for-b2b-tech-startups-2025/", "proposedAngle": "Hot take: el CAC SMB Fintech alto no es por canal caro, es por payback brutal. En un cliente fintech CAC 1.380 USD, LTV 4.200 USD, payback 11 meses. La pregunta no es bajar CAC, es subir LTV antes de escalar. Sin LTV potente, escalar SMB Fintech es suicidio."}]}, "ecommerce": {"sectorId": "ecommerce", "label": "Ecommerce", "generatedAt": "2026-04-29T07:08:00Z", "items": [{"id": "ecommerce-0", "title": "TikTok Shop cierra 2025 en 15.820M USD US y va camino de superar 20.000M en 2026", "source": "Ecommerce Fastlane / Intentwise", "date": "2026-04-28", "summary": "TikTok Shop GMV 2025 en US: 15.820M. Proyectado a 20B+ en 2026, lo que lo coloca por encima de eBay como vehiculo de social commerce.", "url": "https://ecommercefastlane.com/tiktok-shop-in-2026/", "proposedAngle": "Confirmo: el momentum es real pero la curva del growth se esta ralentizando. En NovaTech el GMV TikTok Shop crecio 280% YoY en Q1 pero CAC tambien x2.4. El playbook del 2024 (creator + viral) ya no escala."}, {"id": "ecommerce-1", "title": "TikTok Shop pivota a pay-to-play: el alcance gratis se acabo", "source": "Cahoot", "date": "2026-04-27", "summary": "TikTok ha cortado el trafico organico gratis a marcas en TikTok Shop. Para mantener visibilidad hay que activar paid ads.", "url": "https://www.cahoot.ai/tiktok-shop-shift-from-free-viral-to-pay-to-play/", "proposedAngle": "Confirmo + accion urgente: el modelo gratis murio. En NovaTech reach organico cayo 62% en 90 dias. Si tu LTV no soporta media TikTok activa, sal del canal. Hot take: TikTok Shop ya no es 'social commerce', es 'paid commerce' con video."}, {"id": "ecommerce-2", "title": "DTC pierde 29 USD por cada primer comprador y solo 28% repite", "source": "Ringly / DTC Stack", "date": "2026-04-27", "summary": "Reporte 2026: el average DTC pierde 29 USD por nueva orden y la primera repetida solo ocurre en el 28% de los clientes.", "url": "https://www.ringly.io/blog/dtc-ecommerce-statistics-2026", "proposedAngle": "Confirmo full y radical: el problema NO es el CAC, es la primera compra como perdida. En FreshBrand renunciamos a la primera venta — bundle a coste, target pago en compra 2-3. Margen unidad subio 47% en cohorte 90d."}, {"id": "ecommerce-3", "title": "Meta sigue siendo el workhorse pero el riesgo de single-channel se vuelve existencial", "source": "Admetrics", "date": "2026-04-27", "summary": "Las marcas que dependen de Meta como unico canal estan a un cambio de policy de un mal trimestre. El consenso 2026: Meta como base mas 2-3 canales secundarios.", "url": "https://www.admetrics.io/en/post/latest-marketing-news-2026-dtc-ecommerce-31794", "proposedAngle": "Confirmo + experiencia: lo vivi en Bnext. Cuando Meta cambio attribution en 2021 perdimos 18% del MRR new en 2 semanas. La diversificacion no es por filosofia, es por sobrev*v*r una notificacion. Minimo 3 canales con >15% del mix."}, {"id": "ecommerce-4", "title": "El TAM DTC global 2026 alcanza 319.570M USD (CAGR 7,8%)", "source": "Ringly", "date": "2026-04-27", "summary": "El mercado DTC global se proyecta a 319.570M USD en 2026 con un CAGR del 7,8% hasta 2035, pero la rentabilidad media baja.", "url": "https://www.ringly.io/blog/dtc-ecommerce-statistics-2026", "proposedAngle": "Matiz: el TAM crece pero la rentabilidad media baja. En 6 clientes DTC el % de marcas con margen contribucion >25% bajo del 60% al 38% en 18 meses. Crecer no es ganar — los que crecen sin unit economics estan en pre-quiebra."}]}, "positioning": {"sectorId": "positioning", "label": "Positioning", "generatedAt": "2026-04-29T07:08:00Z", "items": [{"id": "positioning-0", "title": "El homepage SaaS gana describiendo outcome, no feature: 'Build pipeline 3X faster' bate a 'AI-powered platform with 50+ integrations'", "source": "GenesysGrowth", "date": "2026-04-27", "summary": "Estudio sobre best practices de homepage 2026: las webs que convierten mas tienen H1 con cambio de estado, no listado de features.", "url": "https://genesysgrowth.com/blog/designing-b2b-saas-homepages", "proposedAngle": "Confirmo full + dato: en DataFlow cambiamos H1 de 'analytics platform with 50+ integrations' a 'cierra el report mensual en 30 minutos en vez de 4 dias', conversion a demo subio 2.3x. Si tu hero describe lo que ERES, perdiste."}, {"id": "positioning-1", "title": "Messaging hierarchy: ICP, problema, valor, 3 proof points, features, CTA, social proof", "source": "Directive", "date": "2026-04-26", "summary": "Directive publica el blueprint 2026 con una jerarquia de 7 elementos para el homepage B2B SaaS. ICP arriba, social proof abajo.", "url": "https://directiveconsulting.com/blog/blog-b2b-saas-marketing-guide-2026/", "proposedAngle": "Adopto + lo simplifico: 7 layers son demasiados para un homepage. Mi version: ICP en H1, dolor en H2, prueba en social proof, CTA. 4 elementos arriba del fold. Mas es menos en homepage."}, {"id": "positioning-2", "title": "El drift hacia mensajes vagos: las B2B se vuelven aspiracionales segun escalan", "source": "Exit Five", "date": "2026-04-25", "summary": "Investigacion con buyers B2B: los mensajes vagos retrasan o pierden deals. La especificidad escala mejor que la generalidad.", "url": "https://www.exitfive.com/articles/b2b-positioning-guide-to-saying-specific", "proposedAngle": "Confirmo full: lo veo en cada cliente >5M revenue. En FreshBrand pre-launch teniamos 'cosmetica natural para mujeres conscientes' (vago) y cambiamos a 'cremas sin endocrinos para piel reactiva 30+'. Conversion ads 3.4x. La especificidad escala mejor que la generalidad."}, {"id": "positioning-3", "title": "Reporte abril 2026: el SEO de B2B SaaS nicho esta siendo erosionado por contenido AI-generated", "source": "Overthink Group", "date": "2026-04-26", "summary": "El estado del search nicho B2B SaaS en abril 2026: SERPs invadidas por content farms IA, top 10 mas volatil que nunca.", "url": "https://overthinkgroup.com/b2b-saas-seo-report-april-2026/", "proposedAngle": "Aprendizaje sectorial + accion urgente: en DataFlow el 40% de top 10 keywords cayo por content farms IA. Hot take: si tu blog no tiene autor con cara, perspectiva propia y dato propio, ya perdiste. La nueva moat del SEO es el insider POV."}, {"id": "positioning-4", "title": "Messaging Architecture de 5 capas para hacer que el positioning convierta", "source": "Momentum Nexus", "date": "2026-04-24", "summary": "Sistema de 5 capas: pillar central, mensajes secundarios, proof points, narrativas y aplicaciones por canal.", "url": "https://www.momentumnexus.com/blog/messaging-architecture-b2b-saas", "proposedAngle": "Adopto: la arquitectura de mensajes capada al producto es lo que falta a la mayoria. En 4 clientes implemente pillar central + 3 mensajes secundarios + 5 proof points y la coherencia copy across canales subio drastico. Pero ojo, sin ICP claro la arquitectura es decoracion."}]}};
+const DRAFTS = [{"id": "d-2026-04-29-1", "sourceItemId": "ai-mkt-3", "title": "El driver clave en paid social ya no es la audiencia, es el creativo", "hook": "Andromeda de Meta acaba de confirmar lo que vimos hace dos años en Bnext.", "day": null, "time": null, "date": null, "postText": "Andromeda de Meta acaba de confirmar lo que vimos hace dos años en Bnext.\n\nEl creativo pesa más que el targeting. PUNTO.\n\nMismos creativos rendían distinto al cambiar de feed. Misma audiencia. Mismo bid. CPA ±40%.\n\nNo es el optimizador de audiencias el que mueve la aguja. Es la combinación creativo + contexto + frecuencia.\n\nMi take operacional para 2026:\n\n1. Mata el rol de \"optimizador de audiencias\" en tu agencia. Ya no aporta.\n\n2. Sube el ratio creatives/account manager. Cinco creativos nuevos por semana mínimo.\n\n3. Mide creative fatigue por feed, no por campaign. Lo que aguanta en Reels muere en Stories en 4 días.\n\nEsto no es optimización marginal. Es restructurar el equipo paid de aquí a Q3.\n\nEn Growth Systems lo aplicamos con dos clientes hace 6 meses, CAC bajó 18% sin tocar bid management.\n\n¿Tu agencia sigue cobrándote por gestión de audiencias? Renegocia.", "userTake": "Confirmo full", "userAnclaje": "Bnext", "cta": "Comentar", "slides": [{"type": "cover", "title": "El creativo pesa más que el targeting", "sub": "Andromeda de Meta lo confirma · 2026"}, {"type": "body", "title": "El dato", "text": "Mismos creativos, distinto feed → CPA ±40%."}, {"type": "body", "title": "Lo que pasa", "text": "Andromeda prioriza creative quality sobre segmentación.\nEl targeting clásico se queda obsoleto."}, {"type": "body", "title": "Mi caso (Bnext)", "text": "Hace 2 años ya lo veíamos.\nMismo bid, misma audiencia, CPA volaba."}, {"type": "body", "title": "Acción 1", "text": "Mata al optimizador de audiencias en tu agencia. Ya no aporta valor."}, {"type": "body", "title": "Acción 2", "text": "Ratio creativos/account manager arriba.\n5 nuevos por semana mínimo."}, {"type": "body", "title": "Acción 3", "text": "Mide creative fatigue por feed, no por campaign.\nReels y Stories tienen ciclos distintos."}, {"type": "body", "title": "Resultado", "text": "Aplicado en 2 clientes Growth Systems: CAC -18% sin tocar bid management."}, {"type": "cta", "title": "¿Tu agencia sigue cobrándote por gestión de audiencias?", "text": "Coméntame qué cambia tu agencia en 2026 y por qué."}], "createdAt": "2026-04-29T08:50:00Z", "published": false, "approved": false, "slug": "creativo-vs-targeting"}, {"id": "d-2026-04-29-2", "sourceItemId": "growth-cac-0", "title": "Meta retiró las ventanas de atribución 7d view y 28d view. Hay que actuar ya", "hook": "Meta acaba de matar las ventanas 7-day view y 28-day view. Y el 70% de los CMOs no se ha enterado.", "day": null, "time": null, "date": null, "postText": "Meta acaba de matar las ventanas 7-day view y 28-day view.\n\nEl 70% de los CMOs no se ha enterado.\n\nEsto rompe TODO benchmark histórico. Si comparas tu CAC de marzo con tu CAC de mayo, ya no hablas el mismo idioma.\n\nLo que vimos en NovaTech la semana pasada al rehacer la atribución con 1d view consistente:\n\nCAC reportado bajó 18%.\n\nNo porque mejoraran las campañas. Porque la ventana corta atribuye menos al view-through inflado.\n\nLa lectura buena de esto: TU CFO no lo va a entender solo.\n\nVa a ver el CAC \"bajar\" y pensar que está pasando algo bueno. Spoiler: no está pasando nada.\n\nLo que tienes que hacer esta semana:\n\n1. Rehaz tus dashboards usando solo 1d view + 7d click. Consistencia importa más que la ventana exacta.\n\n2. Recalcula el LTV/CAC con los nuevos números.\n\n3. Manda un memo de 1 página al CFO explicando el cambio. Hazlo TÚ. Si no, el equipo de finanzas te va a presentar conclusiones equivocadas.\n\nEsto no es opcional. Y el plazo es ya.\n\n¿Has tocado tu modelo de atribución después del cambio de Meta?", "userTake": "Confirmo + acción urgente", "userAnclaje": "NovaTech", "cta": "Comentar", "slides": [{"type": "cover", "title": "Meta mató 7d view y 28d view", "sub": "Y el 70% de los CMOs no se ha enterado"}, {"type": "body", "title": "El cambio", "text": "Desde enero la API solo soporta 1d view + 7d click como default. Adiós ventanas largas."}, {"type": "body", "title": "Por qué importa", "text": "Rompe todo benchmark histórico.\nMarzo vs mayo ya no son comparables."}, {"type": "body", "title": "Mi dato (NovaTech)", "text": "Rehicimos atribución la semana pasada.\nCAC reportado bajó 18% solo por la ventana."}, {"type": "body", "title": "Trampa", "text": "El CFO va a ver el CAC \"bajar\" y pensar que va bien.\nNo está pasando nada nuevo."}, {"type": "body", "title": "Acción 1", "text": "Rehaz dashboards con 1d view + 7d click. Consistencia."}, {"type": "body", "title": "Acción 2", "text": "Recalcula LTV/CAC con los nuevos números."}, {"type": "body", "title": "Acción 3", "text": "Manda un memo de 1 página al CFO TÚ.\nNo lo dejes en finanzas."}, {"type": "cta", "title": "¿Has tocado tu modelo de atribución después del cambio?", "text": "Cuéntame en comentarios y lo discutimos."}], "createdAt": "2026-04-29T08:50:00Z", "published": false, "approved": false, "slug": "atribucion-meta"}, {"id": "d-2026-04-29-3", "sourceItemId": "positioning-0", "title": "Si tu H1 puede ir en el deck de un competidor sin cambiar nada, no tienes positioning", "hook": "Si tu H1 puede ir en el deck de un competidor sin cambiar nada, no tienes positioning. Tienes un párrafo de relleno.", "day": null, "time": null, "date": null, "postText": "Si tu H1 puede ir en el deck de un competidor sin cambiar nada, no tienes positioning. Tienes un párrafo de relleno.\n\nIntelligentHQ lleva todo 2026 documentando el buyer backlash B2B. Los compradores están cansados.\n\nCansados de \"empower\", \"transform\" y \"unleash\".\n\nEn DataFlow hicimos el experimento. Tachamos cada palabra ascensional del copy de la home y reemplazamos por outcome concreto.\n\nResultado: CTR ads subió 38%.\n\nNo cambiamos creatividad. Ni audiencia. Ni bid. Solo claridad.\n\nLa regla que aplico con cada cliente nuevo en mes 1:\n\n1. Escribe el H1 actual en una hoja.\n\n2. Escribe DEBAJO el H1 de tus 3 competidores principales.\n\n3. Si los 4 son intercambiables, vuelve al paso 1 y empieza de cero.\n\n¿Cuándo es intercambiable?\n\nCuando usa: empower, transform, unleash, leverage, supercharge, unlock, elevate, robust, seamless, scalable.\n\nLas palabras vacías. Las que pasan el filtro de \"esto suena bien\" pero no dicen NADA.\n\nUn buen H1 dice (1) qué eres, (2) para quién, (3) cuál es el problema concreto, (4) por qué tú y no otro.\n\nCuatro frases. Si necesitas más, no tienes claro tu positioning.\n\n¿Cómo es el H1 de tu home ahora? Pega el tuyo en comentarios y lo miramos.", "userTake": "Confirmo + acción urgente", "userAnclaje": "DataFlow", "cta": "Comentar", "slides": [{"type": "cover", "title": "Si tu H1 cabe en el deck de un competidor, no tienes positioning", "sub": "Tienes un párrafo de relleno"}, {"type": "body", "title": "El contexto", "text": "Buyer backlash B2B en 2026.\nCompradores cansados de empower, transform, unleash."}, {"type": "body", "title": "Mi experimento (DataFlow)", "text": "Tachamos cada palabra ascensional del copy.\nReemplazamos por outcome concreto.\nCTR ads +38%."}, {"type": "body", "title": "La regla", "text": "Mes 1 con cada cliente:\n1. Escribe tu H1.\n2. Escribe el de 3 competidores.\n3. Si son intercambiables, empieza de cero."}, {"type": "body", "title": "Palabras vacías", "text": "empower · transform · unleash\nleverage · supercharge · unlock\nelevate · robust · seamless · scalable"}, {"type": "body", "title": "Test del filtro", "text": "Si pasa \"esto suena bien\" pero no dice NADA → fuera."}, {"type": "body", "title": "Un buen H1 dice", "text": "1. Qué eres\n2. Para quién\n3. Cuál es el problema\n4. Por qué tú"}, {"type": "body", "title": "Regla de longitud", "text": "Si necesitas más de 4 frases, no tienes claro tu positioning."}, {"type": "cta", "title": "¿Cómo es el H1 de tu home ahora?", "text": "Pégalo en comentarios y lo miramos juntos."}], "createdAt": "2026-04-29T08:50:00Z", "published": false, "approved": false, "slug": "h1-positioning"}, {"id": "d-2026-04-29-4", "sourceItemId": "ai-mkt-0", "title": "Adobe agentic no es transformación. Es un funnel", "hook": "Adobe acaba de lanzar nuevas suites agentic. Voy a llamarlo por su nombre real: no es transformación. Es un funnel. No el de tu cliente — el de Adobe.", "day": null, "time": null, "date": null, "postText": "Adobe acaba de lanzar nuevas suites agentic para marcas. La narrativa que vende: tu workflow se transforma con un agente.\n\nVoy a llamarlo por su nombre real: es un funnel.\n\nNo el de tu cliente. El de Adobe.\n\nCada vez que un proveedor grande pone \"agentic\" en el deck, lo que está haciendo es empujar Creative Cloud + Firefly + formación premium + el nuevo SKU de Customer Journey Analytics. La capa AI sirve para que los renewals firmen con tier más caro.\n\n¿La pista que casi nadie comenta? El propio Chief Strategy Officer de Adobe sale en Marketing Brew a decir que su preocupación pública es la adopción real.\n\nSi ellos mismos lo dudan, tú deberías dudarlo el doble.\n\nEn mi consultoría este Q1, el 60% del trabajo del mes 1 con cada cliente nuevo no fue implementar agentes ni elegir herramientas. Fue rediseñar el proceso que tienen debajo.\n\nEl agente es la última cosa, no la primera.\n\nY aquí está la trampa específica para B2B SaaS, que es lo que casi nadie está contando:\n\nSi tu ciclo de venta es >6 meses con 4-7 stakeholders en la decisión, el agente Adobe NO funciona como te lo venden. Está diseñado para B2C ecommerce y marketing automation rápido. Para nurture B2B largo es ruido caro.\n\nCómo lo detectas antes de firmar el renewal:\n\n1. Pídeles 3 referencias B2B con ciclo >6 meses. NO B2C ecommerce. Si solo te enseñan retail, ya sabes.\n\n2. Pide acceso al log de decisiones del agente con un caso real. Si no lo tienen, no es un agente. Es un workflow rígido con interfaz de chat.\n\n3. Mide adoption a 30 días con tu CRM, no con el dashboard de Adobe. Adobe te enseñará el número que les conviene.\n\nSi eres founder o CMO de B2B SaaS y tu equipo está evaluando Adobe agentic ahora mismo, mándame DM con el use case concreto. Lo revisamos antes de que firmes el budget Q3.", "userTake": "Funnel comercial encubierto", "userAnclaje": "Agregado consultoría Q1 (60% mes 1 = proceso)", "cta": "DM filtrado a founder/CMO B2B SaaS evaluando Adobe", "audiencia": "Founder/CMO B2B SaaS en proceso de compra Adobe Cloud agentic", "insightNoObvio": "El agente Adobe está diseñado para B2C ecommerce. Para B2B SaaS con ciclo >6m y multi-stakeholder no aplica como lo venden", "slides": [{"type": "cover", "title": "Adobe agentic no es transformación. Es un funnel.", "sub": "El propio Chief Strategy Officer de Adobe lo admite. Tu agencia no."}, {"type": "body", "title": "El frame que nadie te explica", "text": "Cuando un proveedor grande pone \"agentic\" en el deck, lo que está empujando es Firefly + Creative Cloud + el nuevo SKU.\n\nLa capa AI es upsell, no operación."}, {"type": "body", "title": "La pista que te ahorra el error", "text": "El propio Chief Strategy Officer de Adobe sale en Marketing Brew a decir que duda de la adopción real.\n\nSi ellos dudan, tú deberías dudarlo el doble."}, {"type": "body", "title": "Mi cifra del Q1", "text": "En 3 clientes este trimestre, el 60% del trabajo del mes 1 fue rediseñar el proceso.\n\nEl agente Adobe es la última cosa, no la primera."}, {"type": "body", "title": "La trampa específica para B2B SaaS", "text": "Si tu ciclo de venta es >6 meses con 4-7 stakeholders, Adobe agentic no funciona como lo venden.\n\nEstá diseñado para B2C ecommerce. Para B2B largo es ruido caro."}, {"type": "body", "title": "Por qué importa antes de firmar", "text": "El renewal que firmes este trimestre te ata 12 meses al tier caro.\n\nEse es el coste real. No la licencia."}, {"type": "body", "title": "Test 1 · referencias filtradas", "text": "Pide 3 referencias B2B con ciclo >6 meses.\n\nSi solo te enseñan retail y B2C ecommerce, ya sabes para qué está diseñado."}, {"type": "body", "title": "Test 2 · log + adoption real", "text": "Pide acceso al log de decisiones del agente con un caso real.\n\nSi no lo tienen, no es un agente: es un workflow rígido con interfaz chat.\n\nMide adoption a 30d con TU CRM."}, {"type": "cta", "title": "¿Tu equipo está evaluando Adobe agentic con ciclo B2B largo?", "text": "Si eres founder o CMO de B2B SaaS y estás antes del renewal, mándame DM con el use case concreto.\n\nLo revisamos antes de firmar el budget Q3."}], "createdAt": "2026-04-29T20:30:00Z", "approved": false, "published": false, "slug": "agents-vs-adoption"}, {"id": "d-2026-04-29-5", "sourceItemId": "ai-mkt-1", "title": "El agente AI sustituye al trafficker, no al estratega", "hook": "Eva Live acaba de lanzar Eva Brain. Un agente AI autónomo que dice ejecutar campañas Google + Meta + TikTok sin equipo humano. Suena increíble. Hasta que ves cómo crea creativos.", "day": null, "time": null, "date": null, "postText": "Eva Live (NASDAQ: GOAI) acaba de lanzar Eva Brain.\n\nUn agente AI autónomo que dice ejecutar el ciclo completo de campaña en Google, Meta, TikTok, Taboola y Outbrain. Sin equipo humano.\n\nSuena increíble. Hasta que ves cómo crea creativos.\n\nEn Bnext probamos auto-pilots de Meta durante 3 semanas. ROAS bajó 22%. CAC subió 38%. Y el peor problema no fue el rendimiento.\n\nFue que el equipo dejó de aprender. La caja negra del agente nos quitó el \"por qué\".\n\nVolvimos a humanos en 4 semanas.\n\nAquí la distinción que casi nadie hace: el agente AI sustituye al TRAFFICKER, no al ESTRATEGA.\n\nLo que el agente puede hacer hoy razonablemente bien:\n\n1. Ajustar bids por hora del día.\n2. Pausar creativos en fatigue antes que un humano.\n3. Escalar presupuesto en winners obvios.\n\nLo que el agente NO puede hacer:\n\n1. Saber qué creativo apostar la semana que viene.\n2. Detectar un cambio de comportamiento del comprador antes de que aparezca en data.\n3. Decir NO a campañas que rinden a corto plazo pero rompen el brand.\n\nEva Live vende un agente que toma decisiones estratégicas. Eso no existe todavía. Vende automation con marketing de \"sustitución\".\n\nSi tu agencia te ofrece un agente autónomo este trimestre, pídeles dos cosas: 90 días de ROAS antes/después con el mismo budget, y el log de decisiones del agente.\n\nSin eso, es un experimento que pagas tú.\n\n¿A quién de tu equipo paid sustituirías con un agente este trimestre? Si la respuesta es \"al estratega\", revisa el caso Bnext en comentarios.", "userTake": "Hot take", "userAnclaje": "Bnext", "cta": "Comentar provocador", "slides": [{"type": "cover", "title": "El agente AI sustituye al trafficker, no al estratega", "sub": "Eva Live vende lo segundo. Pero solo entrega lo primero."}, {"type": "body", "title": "Lo que Eva Live anuncia", "text": "Eva Brain (NASDAQ: GOAI).\n\nAgente autónomo que ejecuta campañas en Google, Meta, TikTok, Taboola y Outbrain sin equipo humano."}, {"type": "body", "title": "Lo que pasó en Bnext", "text": "Probamos auto-pilots de Meta 3 semanas.\n\nROAS −22%. CAC +38%.\n\nVolvimos a humanos en 4 semanas."}, {"type": "body", "title": "El daño que no se ve en el dashboard", "text": "El equipo dejó de aprender.\n\nLa caja negra del agente nos quitó el \"por qué\" de cada decisión.\n\nEso es más caro que el ROAS perdido."}, {"type": "body", "title": "Lo que el agente SÍ puede hacer", "text": "Ajustar bids por hora.\n\nPausar fatigue antes que un humano.\n\nEscalar winners obvios.\n\nTodo lo que hace un trafficker junior."}, {"type": "body", "title": "Lo que NO puede hacer todavía", "text": "Decidir qué creativo apostar la semana que viene.\n\nDetectar un shift de comportamiento antes de que aparezca en data.\n\nDecir NO a campañas que rompen el brand."}, {"type": "body", "title": "La distinción", "text": "Trafficker: ejecuta lo que ya está decidido.\n\nEstratega: decide qué se va a ejecutar.\n\nEl agente solo cubre la primera mitad."}, {"type": "body", "title": "El test que pídele a tu agencia", "text": "1. ROAS antes y después en 90 días con el mismo budget.\n\n2. Log completo de decisiones del agente.\n\nSin eso, el experimento lo pagas tú."}, {"type": "cta", "title": "¿A quién sustituirías con un agente este trimestre?", "text": "Si tu respuesta empieza por \"al estratega\", el caso Bnext está en comentarios.\n\nLo cuento entero ahí."}], "createdAt": "2026-04-29T20:30:00Z", "approved": false, "published": false, "slug": "trafficker-vs-estratega"}];
+const HASHTAGS_PREVIEW = "#growth #marketingdigital #B2B";
+const DAY_NAMES = ['Lunes','Martes','Miércoles','Jueves','Viernes'];
+const MONTH_NAMES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+let activeFilter = "all";
+let weekOffset = 0;
+let currentDraftId = null;
+let currentSlideIdx = 0;
+let publishedLocal = new Map();
+
+function _esc(s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function _fmtDate(iso) {
+  if (!iso) return "--";
+  try { const d = new Date(iso); return d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) + " · " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }); }
+  catch (e) { return iso; }
+}
+
+// === Tab handling ===
+function setTab(id) {
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + id));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+// === Counts in tab labels ===
+function updateTabCounts() {
+  const META = NEWS._meta;
+  document.getElementById("poolCount").textContent = META ? META.totalItems : "0";
+  document.getElementById("calCount").textContent = DRAFTS.length;
+}
+
+// === POOL render ===
+function renderPool() {
+  const META = NEWS._meta || null;
+  if (META) {
+    document.getElementById("metaStatus").textContent = "Batch del " + _fmtDate(META.generatedAt) + " · " + META.totalItems + " noticias";
+    document.getElementById("metaInfo").innerHTML = (META.sectors || []).map(s => "<code>" + s.id + ":" + s.count + "</code>").join(" · ");
+  } else {
+    document.getElementById("metaStatus").textContent = "Sin batch todavia. Pulsa 'Run now' en el scheduled task daily-linkedin-news-batch.";
+    document.getElementById("metaInfo").innerHTML = "";
+  }
+
+  const indexMap = {};
+  let counter = 0;
+  for (const s of SECTORS) {
+    const data = NEWS[s.id]; const items = (data && data.items) || [];
+    for (const it of items) { counter++; indexMap[it.id] = counter; }
+  }
+
+  const filtered = activeFilter === "all" ? SECTORS : SECTORS.filter(s => s.id === activeFilter);
+  const grid = document.getElementById("sectorsGrid");
+  grid.innerHTML = filtered.map(s => {
+    const data = NEWS[s.id] || {items: [], error: null};
+    const items = data.items || []; const error = data.error;
+    const head = '<div class="sector-head"><span class="sector-tag" style="background:' + s.color + '">' + _esc(s.tag) + '</span><span class="sector-label">' + _esc(s.label) + '</span><span class="sector-count">' + items.length + '/5</span></div><div class="sector-desc">' + _esc(s.desc) + '</div>';
+    let body;
+    if (error || items.length === 0) {
+      body = '<div style="font-size:12px;color:var(--ink-mut);padding:18px 14px;background:#fafbfc;border:1px dashed var(--border);border-radius:8px;text-align:center">' + (error || "Sin noticias frescas hoy") + '</div>';
+    } else {
+      body = '<div class="news-list">' + items.map(n => {
+        const num = indexMap[n.id] || "?";
+        return '<div class="news-item">' +
+          '<div><span class="news-num">' + num + '</span><span class="news-title">' + _esc(n.title) + '</span></div>' +
+          '<div class="news-meta">' + _esc(n.source) + ' · ' + _esc(n.date) + '</div>' +
+          '<div class="news-summary">' + _esc(n.summary) + '</div>' +
+          (n.proposedAngle ? '<div class="news-angle"><span class="na-label">Angulo propuesto</span>' + _esc(n.proposedAngle) + '</div>' : "") +
+          (n.url ? '<div class="news-actions"><a href="' + _esc(n.url) + '" target="_blank" rel="noopener" class="news-url">leer fuente →</a></div>' : "") +
+        '</div>';
+      }).join("") + '</div>';
+    }
+    return '<div class="sector-card" style="--sector-color:' + s.color + '">' + head + body + '</div>';
+  }).join("");
+}
+document.querySelectorAll(".fb-chip").forEach(c => c.addEventListener("click", () => {
+  activeFilter = c.dataset.sec;
+  document.querySelectorAll(".fb-chip").forEach(b => b.classList.toggle("active", b === c));
+  renderPool();
+}));
+
+// === CALENDAR render ===
+function getWeekStart(offset) {
+  const today = new Date(); const dow = today.getDay();
+  const diffToMonday = dow === 0 ? -6 : (1 - dow);
+  return new Date(today.getFullYear(), today.getMonth(), today.getDate() + diffToMonday + (offset*7));
+}
+function isoDate(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function todayISO() { return isoDate(new Date()); }
+function isPublished(d) { if (publishedLocal.has(d.id)) return publishedLocal.get(d.id); return !!d.published; }
+function draftState(d) {
+  if (isPublished(d)) return 'publicado';
+  if (d.approved === true) return 'aprobado';
+  return 'borrador';
+}
+function isBacklog(d) { return !d.date || d.date === '' || d.date === null; }
+
+function renderHeader() {
+  const monday = getWeekStart(weekOffset);
+  const friday = new Date(monday); friday.setDate(monday.getDate() + 4);
+  const m1 = MONTH_NAMES[monday.getMonth()]; const m2 = MONTH_NAMES[friday.getMonth()];
+  let label = monday.getMonth() === friday.getMonth()
+    ? (monday.getDate() + '–' + friday.getDate() + ' ' + m1 + ' ' + monday.getFullYear())
+    : (monday.getDate() + ' ' + m1 + ' – ' + friday.getDate() + ' ' + m2 + ' ' + monday.getFullYear());
+  if (weekOffset === 0) label += ' · esta semana';
+  else if (weekOffset === -1) label += ' · semana ant.';
+  else if (weekOffset === 1) label += ' · semana sig.';
+  document.getElementById('monthLabel').textContent = label;
+}
+function _tileHTML(d) {
+  const cover = (d.slides && d.slides[0]) || {title: d.title || 'Sin titulo'};
+  const state = draftState(d);
+  const stateLabel = state === 'borrador' ? 'sin aprobar' : state;
+  return '<div class="draft-tile" data-id="' + _esc(d.id) + '">' +
+    '<div class="tile-cover"><div class="tile-badge">Growth Systems</div><div class="tile-cover-title">' + _esc(cover.title || '') + '</div><div class="tile-cover-foot">Cover · 1/' + ((d.slides||[]).length || '?') + '</div></div>' +
+    '<div class="tile-title">' + _esc(d.title || cover.title || '') + '</div>' +
+    (d.slug ? '<div class="tile-slug" title="Di esto en chat: aprueba ' + _esc(d.slug) + '">→ ' + _esc(d.slug) + '</div>' : '') +
+    '<div class="tile-meta"><span class="tile-time">' + _esc(d.time || '') + '</span><span class="status-pill ' + state + '">' + stateLabel + '</span></div>' +
+  '</div>';
+}
+function _backlogTileHTML(d) {
+  const cover = (d.slides && d.slides[0]) || {title: d.title || 'Sin titulo'};
+  const state = draftState(d);
+  const stateLabel = state === 'borrador' ? 'sin aprobar' : state;
+  return '<div class="draft-tile backlog-tile" data-id="' + _esc(d.id) + '">' +
+    '<div class="tile-cover"><div class="tile-badge">Growth Systems</div><div class="tile-cover-title">' + _esc(cover.title || '') + '</div><div class="tile-cover-foot">Cover · 1/' + ((d.slides||[]).length || '?') + '</div></div>' +
+    '<div class="tile-title">' + _esc(d.title || cover.title || '') + '</div>' +
+    (d.slug ? '<div class="tile-slug" title="Di esto en chat: aprueba ' + _esc(d.slug) + '">→ ' + _esc(d.slug) + '</div>' : '') +
+    '<div class="tile-meta"><span class="tile-time" style="color:#92400e">sin fecha</span><span class="status-pill ' + state + '">' + stateLabel + '</span></div>' +
+  '</div>';
+}
+function renderBacklog() {
+  const backlog = DRAFTS.filter(isBacklog);
+  const section = document.getElementById('backlogSection');
+  const list = document.getElementById('backlogList');
+  const counter = document.getElementById('backlogCount');
+  if (backlog.length === 0) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+  counter.textContent = backlog.length;
+  list.innerHTML = backlog.map(_backlogTileHTML).join('');
+}
+function renderWeek() {
+  const empty = document.getElementById('emptyState');
+  const grid = document.getElementById('weekGrid');
+  const scheduledDrafts = DRAFTS.filter(d => !isBacklog(d));
+  if (scheduledDrafts.length === 0) { grid.style.display = 'none'; empty.style.display = 'block'; return; }
+  empty.style.display = 'none'; grid.style.display = 'grid';
+  const monday = getWeekStart(weekOffset); const today = todayISO();
+  const cells = [];
+  for (let i = 0; i < 5; i++) {
+    const d = new Date(monday); d.setDate(monday.getDate() + i);
+    const iso = isoDate(d); const isToday = iso === today;
+    const drafts = scheduledDrafts.filter(x => x.date === iso);
+    const tilesHTML = drafts.length ? drafts.map(_tileHTML).join('') : '<div class="day-empty">—</div>';
+    cells.push('<div class="day-cell ' + (isToday ? 'today' : '') + '"><div class="day-name">' + DAY_NAMES[i] + '</div><div class="day-num">' + d.getDate() + '</div>' + tilesHTML + '</div>');
+  }
+  grid.innerHTML = cells.join('');
+}
+function renderStats() {
+  const total = DRAFTS.length;
+  const pub = DRAFTS.filter(d => isPublished(d)).length;
+  const today = todayISO();
+  const futuros = DRAFTS.filter(d => d.date >= today && !isPublished(d)).length;
+  document.getElementById('stats').innerHTML =
+    '<div class="stat-row"><span>Drafts totales</span><span class="stat-val">' + total + '</span></div>' +
+    '<div class="stat-row"><span>Programados</span><span class="stat-val">' + (total - pub) + '</span></div>' +
+    '<div class="stat-row"><span>Publicados</span><span class="stat-val">' + pub + '</span></div>' +
+    '<div class="stat-row"><span>Futuros</span><span class="stat-val">' + futuros + '</span></div>';
+}
+function slideHTML(s, idx) {
+  const nBig = String(idx+1).padStart(2,'0');
+  const foot = '<div class="s-foot"><span style="font-weight:700;color:#fff">growth<span style="color:var(--mint)">4u</span></span><span>@alfonso</span></div>';
+  if (s.type === 'cover') return '<div class="slide cover"><div class="s-num">' + nBig + '</div><div class="brand-top"><span class="dot"></span>Growth Systems</div><div class="s-body-wrap"><div class="s-title">' + _esc(s.title) + '</div>' + (s.sub ? '<div class="s-sub">' + _esc(s.sub) + '</div>' : '') + '</div>' + foot + '</div>';
+  if (s.type === 'cta') return '<div class="slide cta"><div class="s-num">' + nBig + '</div><div class="brand-top"><span class="dot"></span>Tu turno</div><div class="s-body-wrap"><div class="s-title">' + _esc(s.title) + '</div><div class="s-text">' + _esc(s.text) + '</div></div>' + foot + '</div>';
+  return '<div class="slide"><div class="s-num">' + nBig + '</div><div class="brand-top"><span class="dot"></span>' + _esc(s.title || '') + '</div><div class="s-body-wrap"><div class="s-text">' + _esc(s.text || '') + '</div></div>' + foot + '</div>';
+}
+function openDraft(id) {
+  const d = DRAFTS.find(x => x.id === id); if (!d) return;
+  currentDraftId = id; currentSlideIdx = 0;
+  document.getElementById('modalTitle').innerHTML = _esc(d.title || '(sin titulo)') + (d.slug ? ' <span style="font-family:Menlo,monospace;font-size:11px;color:var(--teal);background:#f0fdfd;padding:2px 8px;border-radius:4px;margin-left:8px;font-weight:500">→ ' + _esc(d.slug) + '</span>' : '');
+  document.getElementById('slideDots').innerHTML = (d.slides||[]).map((_,i) => '<span class="' + (i===0?'on':'') + '"></span>').join('');
+  renderSlide();
+  const dayName = d.day || (d.date ? new Date(d.date).toLocaleDateString('es-ES', { weekday: 'long' }) : '');
+  document.getElementById('liPreview').innerHTML = '<div class="pub-linkedin"><div class="li-header"><div class="li-avatar">A</div><div><div class="li-name">Alfonso Sainz de Baranda</div><div class="li-title">CGO · Growth Systems</div><div class="li-when">Programado · ' + _esc(dayName) + ' ' + _esc(d.time||'') + ' · ' + HASHTAGS_PREVIEW + '</div></div></div><div class="li-body">' + _esc(d.postText || '') + '</div><div class="li-carousel-hint"><span class="li-cs-icon">▶</span><span>Carrusel ' + ((d.slides||[]).length) + ' slides</span></div></div>';
+  document.getElementById('modalMeta').innerHTML = '<strong>' + _esc(d.userTake || '—') + '</strong> · anclaje: <strong>' + _esc(d.userAnclaje || '—') + '</strong> · CTA: <strong>' + _esc(d.cta || '—') + '</strong>';
+  updatePublishBtn();
+  document.getElementById('modal').classList.add('open');
+}
+function renderSlide() {
+  const d = DRAFTS.find(x => x.id === currentDraftId); if (!d || !d.slides) return;
+  document.getElementById('slideHost').innerHTML = slideHTML(d.slides[currentSlideIdx], currentSlideIdx);
+  document.getElementById('slideInd').textContent = (currentSlideIdx+1) + '/' + d.slides.length;
+  document.querySelectorAll('#slideDots span').forEach((el, i) => el.classList.toggle('on', i === currentSlideIdx));
+}
+function updatePublishBtn() {
+  const d = DRAFTS.find(x => x.id === currentDraftId); if (!d) return;
+  const btn = document.getElementById('publishBtn'); const pub = isPublished(d);
+  btn.textContent = pub ? 'Publicado · desmarcar' : 'Marcar publicado';
+  btn.classList.toggle('is-published', pub);
+}
+
+document.getElementById('weekGrid').addEventListener('click', e => {
+  const tile = e.target.closest('.draft-tile'); if (tile) openDraft(tile.dataset.id);
+});
+document.getElementById('backlogList').addEventListener('click', e => {
+  const tile = e.target.closest('.draft-tile'); if (tile) openDraft(tile.dataset.id);
+});
+document.getElementById('backlogToggle').addEventListener('click', e => {
+  const sec = document.getElementById('backlogSection');
+  const tog = document.getElementById('backlogToggle');
+  sec.classList.toggle('expanded');
+  tog.classList.toggle('expanded');
+});
+document.querySelectorAll('.week-nav button').forEach(b => b.addEventListener('click', () => {
+  const sh = parseInt(b.dataset.shift, 10); if (sh === 0) weekOffset = 0; else weekOffset += sh;
+  renderHeader(); renderWeek();
+}));
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target.id === 'modal') { document.getElementById('modal').classList.remove('open'); currentDraftId = null; return; }
+  const action = e.target.dataset && e.target.dataset.action;
+  if (action === 'close') { document.getElementById('modal').classList.remove('open'); currentDraftId = null; }
+  else if (action === 'next') { const d = DRAFTS.find(x => x.id === currentDraftId); if (d && currentSlideIdx < (d.slides||[]).length - 1) { currentSlideIdx++; renderSlide(); } }
+  else if (action === 'prev') { if (currentSlideIdx > 0) { currentSlideIdx--; renderSlide(); } }
+  else if (action === 'publish') { const d = DRAFTS.find(x => x.id === currentDraftId); if (d) { publishedLocal.set(d.id, !isPublished(d)); updatePublishBtn(); renderBacklog(); renderWeek(); renderStats(); } }
+});
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('modal').classList.contains('open')) return;
+  if (e.key === 'Escape') { document.getElementById('modal').classList.remove('open'); currentDraftId = null; }
+  else if (e.key === 'ArrowRight') { const d = DRAFTS.find(x => x.id === currentDraftId); if (d && currentSlideIdx < (d.slides||[]).length - 1) { currentSlideIdx++; renderSlide(); } }
+  else if (e.key === 'ArrowLeft') { if (currentSlideIdx > 0) { currentSlideIdx--; renderSlide(); } }
+});
+
+updateTabCounts();
+renderPool();
+renderHeader();
+renderBacklog();
+renderWeek();
+renderStats();
+</script>
+</body>
+</html>

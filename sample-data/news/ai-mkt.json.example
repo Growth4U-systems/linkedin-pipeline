@@ -1,0 +1,52 @@
+{
+  "sectorId": "ai-mkt",
+  "label": "AI + Marketing",
+  "generatedAt": "2026-04-29T07:08:00Z",
+  "items": [
+    {
+      "id": "ai-mkt-0",
+      "title": "Adobe construye herramientas AI y agentic para marcas, con un ojo en la adopcion real",
+      "source": "Marketing Brew",
+      "date": "2026-04-28",
+      "summary": "Adobe lanza nuevas suites agenticas pero su preocupacion publica es que las marcas adopten lo lanzado. La penetracion sigue por debajo del hype.",
+      "url": "https://www.marketingbrew.com/stories/2026/04/28/adobe-ai-agentic-tools-brands-adoption-strategy",
+      "proposedAngle": "Confirmo + matiz: las suites grandes meten agentes, pero la pregunta no es si los lanzan, es si la gente los usa. En NovaTech probamos Adobe agentic features 2 semanas, adoption 8%. El agente no funciona sin el rediseno del workflow."
+    },
+    {
+      "id": "ai-mkt-1",
+      "title": "Eva Live lanza Eva Brain, agente AI autonomo de marketing que pretende sustituir agencias",
+      "source": "GlobeNewswire",
+      "date": "2026-04-28",
+      "summary": "Eva Live (NASDAQ: GOAI) saca Eva Brain, un agente AI que dice ejecutar el ciclo completo de campana en Google Ads, Meta, TikTok, Taboola y Outbrain sin equipo humano.",
+      "url": "https://www.globenewswire.com/news-release/2026/04/28/3282598/0/en/eva-live-inc-nasdaq-goai-launches-eva-brain-a-fully-autonomous-ai-marketing-agent-designed-to-replace-traditional-advertising-agencies.html",
+      "proposedAngle": "Hot take: agente autonomo suena bien hasta que ves como crea creativos. En Bnext probamos auto-pilots Meta y bajaron ROAS 22% en 3 semanas. El agente sustituye al trafficker, no al estratega."
+    },
+    {
+      "id": "ai-mkt-2",
+      "title": "Trafico desde AI a webs retail US sube 393% YoY en Q1 2026",
+      "source": "Adobe / Marketing Brew",
+      "date": "2026-04-28",
+      "summary": "Datos de Adobe: el trafico que llega a retailers desde origen AI (chatbots, search generativo) explota un 393% interanual en el primer trimestre.",
+      "url": "https://www.marketingbrew.com/stories/2026/04/28/adobe-ai-agentic-tools-brands-adoption-strategy",
+      "proposedAngle": "Confirmo + accion urgente: si tu producto no aparece cuando un LLM responde, te estan saltando. En NovaTech rehice el structured data del PDP la semana pasada para que ChatGPT lo pueda leer. La nueva SEO no es para Google."
+    },
+    {
+      "id": "ai-mkt-3",
+      "title": "Meta abre el Business AI assistant a anunciantes y agencias en mercados globales con soporte en idiomas locales",
+      "source": "Marketing Brew",
+      "date": "2026-04-28",
+      "summary": "Meta extiende el assistant a US, Europa, Africa, Oriente Medio, Asia y Latam con soporte multilenguaje local.",
+      "url": "https://www.marketingbrew.com/stories/2026/04/28/adobe-ai-agentic-tools-brands-adoption-strategy",
+      "proposedAngle": "Matiz: que este en local-language no significa que entienda tu mercado. En FreshBrand probamos Meta AI assistant en espanol, copy correcto pero referencias culturales 0. La traduccion no es localizacion."
+    },
+    {
+      "id": "ai-mkt-4",
+      "title": "Amazon Ads extiende su AI Video Generator a Australia: 6 variantes desde una imagen",
+      "source": "Marketing Brew",
+      "date": "2026-04-28",
+      "summary": "El generador de video de Amazon expande mercado y promete 6 opciones de video por producto desde imagen, video existente o pagina del producto.",
+      "url": "https://www.marketingbrew.com/stories/2026/04/28/adobe-ai-agentic-tools-brands-adoption-strategy",
+      "proposedAngle": "Caso aplicable: 6 variantes en 1 click es democratizar lo bueno y lo malo. En 2 clientes ecommerce pasamos de 4 anuncios/mes a 40, ROAS bajo 18% por dilucion. Mas volumen no es mas ROAS si no curas."
+    }
+  ]
+}
