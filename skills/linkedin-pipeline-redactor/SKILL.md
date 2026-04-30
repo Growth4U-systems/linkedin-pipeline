@@ -1,11 +1,11 @@
 ---
 name: linkedin-pipeline-redactor
-description: Redacta drafts de LinkedIn (post + carrusel 9 slides) para Alfonso Sainz de Baranda a partir de un payload de noticias seleccionadas (entregado inline por linkedin-pipeline-curator o por mensaje directo del usuario). Activa cuando el usuario diga "redacta drafts pendientes", "procesa estos items", "monta los drafts de LinkedIn", "escribe los posts pendientes", o cuando llegue un payload con items aprobados. Clasifica cada item por tipo (dato_cifra, hot_take, launch, framework_playbook, caso_historia, tendencia_report, plataforma_cambia) y diseña 2-3 preguntas adaptadas via AskUserQuestion. Recoge takes/anclajes/CTA, redacta cada draft en voz Alfonso (15 años growth, ex-CGO Bnext, sin emojis, sin AI-writing), construye 9 slides, escribe a OUTPUTS/drafts/{id}.json y refresca el artifact linkedin-content-pipeline (que solo lee del disco).
+description: Redacta drafts de LinkedIn (post + carrusel 9 slides) para {{USER_NAME}} a partir de un payload de noticias seleccionadas (entregado inline por linkedin-pipeline-curator o por mensaje directo del usuario). Activa cuando el usuario diga "redacta drafts pendientes", "procesa estos items", "monta los drafts de LinkedIn", "escribe los posts pendientes", o cuando llegue un payload con items aprobados. Clasifica cada item por tipo (dato_cifra, hot_take, launch, framework_playbook, caso_historia, tendencia_report, plataforma_cambia) y diseña 2-3 preguntas adaptadas via AskUserQuestion. Recoge takes/anclajes/CTA, redacta cada draft en voz {{USER_NAME}} ({{USER_ROLE}}, sin emojis, sin AI-writing), construye 9 slides, escribe a OUTPUTS/drafts/{id}.json y refresca el artifact linkedin-content-pipeline (que solo lee del disco).
 ---
 
 # LinkedIn Pipeline Redactor (v2 — payload inline)
 
-Convierte items aprobados (noticias o ángulos manuales) en drafts completos: post text + carrusel 9 slides en la voz de Alfonso. Las preguntas se adaptan al TIPO de item — plantilla fija produce drafts superficiales.
+Convierte items aprobados (noticias o ángulos manuales) en drafts completos: post text + carrusel 9 slides en la voz de {{USER_NAME}}. Las preguntas se adaptan al TIPO de item — plantilla fija produce drafts superficiales.
 
 **Cambio v2 vs v1:** ya no se lee `queue.json`. El payload llega **inline** desde la skill `linkedin-pipeline-curator` o desde el chat directamente. La arquitectura del bridge artifact→chat se eliminó.
 
@@ -42,7 +42,7 @@ Formato esperado del payload:
     {
       "id": "manual-1",
       "kind": "manual_angle",
-      "text": "CAC -62% en Bnext en 4 meses sin bajar volumen"
+      "text": "CAC -62% en {{ANCHOR_CLIENT_PRIMARY}} en 4 meses sin bajar volumen"
     }
   ]
 }
@@ -72,7 +72,7 @@ Para items con `kind: "manual_angle"`, trátalos como **caso_historia** por defe
 
 ## Step 2.4 — Resumen del artículo + enlace (antes de investigar posiciones)
 
-**Por qué este paso existe:** Alfonso decide mejor si conoce la fuente original, no solo el summary del JSON. Antes de mostrarle posiciones del mercado o preguntarle por su tesis, dale acceso al artículo crudo para que se forme su propia opinión.
+**Por qué este paso existe:** {{USER_NAME}} decide mejor si conoce la fuente original, no solo el summary del JSON. Antes de mostrarle posiciones del mercado o preguntarle por su tesis, dale acceso al artículo crudo para que se forme su propia opinión.
 
 **Pasos:**
 
@@ -100,9 +100,9 @@ Escribe en el chat ESTO antes de cualquier otra cosa:
 ⏸️  *Léelo si quieres verlo completo. Dime "sigue" cuando quieras que pase a las posiciones del mercado y las preguntas. O dime "ya lo conozco, salta" para acelerar.*
 ```
 
-### 3. Esperar señal de Alfonso
+### 3. Esperar señal de {{USER_NAME}}
 
-NO continúes al Step 2.5 hasta que Alfonso diga "sigue", "ok", "salta", "adelante" o equivalente. Dale tiempo a leer si quiere.
+NO continúes al Step 2.5 hasta que {{USER_NAME}} diga "sigue", "ok", "salta", "adelante" o equivalente. Dale tiempo a leer si quiere.
 
 Si la WebFetch falla y no puedes resumir el artículo de fuente, sé honesto: "No he podido leer el artículo (paywall / 404). Te dejo el link [URL] y el summary del pool: [summary]. ¿Sigo con investigación de posiciones igualmente?".
 
@@ -110,13 +110,13 @@ Si la WebFetch falla y no puedes resumir el artículo de fuente, sé honesto: "N
 
 - El resumen real es del ARTÍCULO, no del proposedAngle. Si el artículo dice algo distinto a lo que el batch resumió, dilo explícitamente: "Ojo — el artículo dice X, el pool resumió Y".
 - Mantén el bloque corto. 4-6 líneas en el "Resumen real" + 1-2 en el "Tu ángulo". No te vuelvas un periodista.
-- El link es OBLIGATORIO. Es la pieza que le permite a Alfonso leer la fuente entera si su intuición le dice que falta contexto.
+- El link es OBLIGATORIO. Es la pieza que le permite a {{USER_NAME}} leer la fuente entera si su intuición le dice que falta contexto.
 
 ---
 
 ## Step 2.5 — Investigación previa OBLIGATORIA (antes de preguntar)
 
-**Por qué este paso existe:** sin contexto, las preguntas son a ciegas. Alfonso puede elegir una tesis sin saber si ya está siendo defendida por 50 personas en LinkedIn esa misma semana, o si hay un ángulo que NADIE está cubriendo. El objetivo es darle el panorama antes de pedirle posición.
+**Por qué este paso existe:** sin contexto, las preguntas son a ciegas. {{USER_NAME}} puede elegir una tesis sin saber si ya está siendo defendida por 50 personas en LinkedIn esa misma semana, o si hay un ángulo que NADIE está cubriendo. El objetivo es darle el panorama antes de pedirle posición.
 
 **Antes de diseñar las 4 preguntas (Step 3), HAZ ESTO:**
 
@@ -148,7 +148,7 @@ Tras la búsqueda, escribe en el chat un bloque ESTRUCTURADO así:
 
 🎯 **Hueco identificado:** [qué nadie está diciendo todavía, máximo 2 frases — esto es el insight más valioso]
 
-💡 **Mi recomendación de tesis:** [tu sugerencia de ángulo, basada en lo que cuadra con la voz de Alfonso, sus clientes y el hueco]
+💡 **Mi recomendación de tesis:** [tu sugerencia de ángulo, basada en lo que cuadra con la voz de {{USER_NAME}}, sus clientes y el hueco]
 ```
 
 ### 3. Preguntas informadas
@@ -158,7 +158,7 @@ Solo DESPUÉS del bloque de investigación, lanza el AskUserQuestion con las 4 p
 ### Reglas
 
 - Si la búsqueda no devuelve nada nuevo (tema saturado o muy específico), dilo en el resumen ("Posiciones uniformes — el sector está alineado en X. El hueco está en Y") y propón con más confianza tu tesis recomendada.
-- Si encuentras una contradicción importante (ej. cifra del pool refutada por estudio reciente), márcala con ⚠️ en el resumen para que Alfonso lo vea antes de elegir.
+- Si encuentras una contradicción importante (ej. cifra del pool refutada por estudio reciente), márcala con ⚠️ en el resumen para que {{USER_NAME}} lo vea antes de elegir.
 - No copies los WebSearch results literal — sintetiza posiciones, no resúmenes de articles.
 - El tiempo invertido aquí es 2-3 minutos extra por noticia. Vale la pena.
 
@@ -166,15 +166,15 @@ Solo DESPUÉS del bloque de investigación, lanza el AskUserQuestion con las 4 p
 
 ## Step 3 — Diseñar preguntas adaptadas al tipo (profundas, no superficiales)
 
-**Principio crítico:** Las preguntas NO son para confirmar lo obvio. Son para extraer la opinión real, el ángulo no obvio y la evidencia propia que solo Alfonso tiene. Si las opciones cerradas son "Confirmo / Contra / Matiz", produces drafts blandos y genéricos.
+**Principio crítico:** Las preguntas NO son para confirmar lo obvio. Son para extraer la opinión real, el ángulo no obvio y la evidencia propia que solo {{USER_NAME}} tiene. Si las opciones cerradas son "Confirmo / Contra / Matiz", produces drafts blandos y genéricos.
 
 **Reglas de diseño:**
 
-1. **Lee el `proposedAngle` del pool ANTES de diseñar las preguntas.** Eso es el draft de tesis. Tus preguntas deben empujar a Alfonso a refinarlo o desafiarlo, no a aceptarlo.
+1. **Lee el `proposedAngle` del pool ANTES de diseñar las preguntas.** Eso es el draft de tesis. Tus preguntas deben empujar a {{USER_NAME}} a refinarlo o desafiarlo, no a aceptarlo.
 
 2. **4 preguntas por noticia, no 3.** La cuarta es la que saca el insight no obvio.
 
-3. **Cada pregunta tiene 4 opciones HIPÓTESIS específicas + Other.** Las opciones NO son "Confirmo / Contra / Matiz" abstractas. Son tesis concretas con cifra/cliente/mecánica que se podrían defender. Ejemplo malo: "Confirmo full". Ejemplo bueno: "Confirmo: en Bnext lo medí en 38% de campañas y el patrón aguantó 6 meses".
+3. **Cada pregunta tiene 4 opciones HIPÓTESIS específicas + Other.** Las opciones NO son "Confirmo / Contra / Matiz" abstractas. Son tesis concretas con cifra/cliente/mecánica que se podrían defender. Ejemplo malo: "Confirmo full". Ejemplo bueno: "Confirmo: en {{ANCHOR_CLIENT_PRIMARY}} lo medí en X% de campañas y el patrón aguantó N meses".
 
 4. **Al menos 1 pregunta espera "Other" con texto libre.** Diséñala así: las 4 opciones cerradas son "buenas pero genéricas", y Other es la apuesta por la respuesta más específica. Indica esto en la descripción de Other: "(escribe tu insight propio aquí — esta pregunta es para sacarte la perspectiva única que el resto no tiene)".
 
@@ -190,18 +190,18 @@ No "Confirmo / Contra". Cuatro tesis posibles MUY distintas entre sí, cada una 
 - "Lo que importa no es el agente, es la API que expone — sin acceso al data layer es un chatbot bonito"
 - "Es marketing puro: agentic == funnel para vender Firefly y suite cara, no un cambio operacional"
 
-Esas son 4 posiciones SUSTANTIVAS y EXCLUYENTES. Alfonso elige la suya o escribe "Other" con la suya. Cualquiera de las 4 produce un post diferente.
+Esas son 4 posiciones SUSTANTIVAS y EXCLUYENTES. {{USER_NAME}} elige la suya o escribe "Other" con la suya. Cualquiera de las 4 produce un post diferente.
 
 **Q2 — La EVIDENCIA propia (obligar a anclar con dato)**
 
-No "¿qué cliente?". Cuatro evidencias específicas que Alfonso podría tener, con cifras propuestas que él valida o ajusta.
-- "Bnext 2022: probamos X y vimos Y% en N días"
-- "NovaTech ahora mismo: medí Z y el patrón es W"
+No "¿qué cliente?". Cuatro evidencias específicas que {{USER_NAME}} podría tener, con cifras propuestas que él valida o ajusta.
+- "{{ANCHOR_CLIENT_HISTORICAL}} 2022: probamos X y vimos Y% en N días"
+- "{{ANCHOR_CLIENT_CURRENT}} ahora mismo: medí Z y el patrón es W"
 - "Cliente fintech anónimo: 1.380 EUR de CAC, 4.200 EUR de LTV, payback 11 meses"
 - "Agregado de mi consultoría: el 60% del trabajo de mes 1 es positioning, no growth"
 - Other: "(tienes una cifra mejor — escríbela)"
 
-Las cifras propuestas tienen que sonar a Alfonso, basadas en la memoria de sus clientes. Si no estás seguro de la cifra, marca con "[verifica]" en la opción.
+Las cifras propuestas tienen que sonar a {{USER_NAME}}, basadas en la memoria de los clientes ancla. Si no estás seguro de la cifra, marca con "[verifica]" en la opción.
 
 **Q3 — Lo que NADIE más está diciendo (Other esperado)**
 
@@ -214,7 +214,7 @@ Ejemplo:
 - Opción C: "Hay un sub-aspecto técnico que el sector ignora — describe en Other cuál"
 - Opción D: "Hay un caso límite donde la tesis dominante rompe — describe en Other"
 
-Si Alfonso elige cualquier opción que apunte a Other, capturas su texto literal. Eso es ORO para el draft.
+Si {{USER_NAME}} elige cualquier opción que apunte a Other, capturas su texto literal. Eso es ORO para el draft.
 
 **Q4 — Aplicación + audiencia diana**
 
@@ -248,7 +248,7 @@ Q1 del tipo dominante, Q2 del secundario, Q3 siempre de "lo que nadie dice", Q4 
 
 Antes de mandar las preguntas, valida internamente:
 - ¿Las opciones de Q1 son 4 tesis específicas con anclaje implícito? (no "Confirmo / Contra")
-- ¿Q2 propone 4 cifras concretas para que Alfonso valide o ajuste? (no "¿qué cliente?")
+- ¿Q2 propone 4 cifras concretas para que {{USER_NAME}} valide o ajuste? (no "¿qué cliente?")
 - ¿Q3 está diseñada para que la mejor respuesta sea Other libre?
 - ¿Q4 mezcla audiencia + cierre, no solo CTA genérico?
 
@@ -267,9 +267,17 @@ Para cada item, llama a AskUserQuestion con tus preguntas adaptadas. Espera. Acu
 
 ## Step 5 — Redactar cada draft
 
-### Voz de Alfonso
+### Voz de {{USER_NAME}}
 
-15 años en growth, ex-CGO Bnext (caso emblemático: CAC 38€→14€ en 4 meses, payback 14m→5m, mix Meta 85%→55%). Ha trabajado con Monzo, Bit2Me, GoCardless. Hoy CGO/fundador de Growth Systems con 3 clientes activos: NovaTech (ecommerce electrónica), FreshBrand (cosmética natural), DataFlow (SaaS B2B analytics).
+{{USER_BIO}}
+
+> Esta sección la rellena el bootstrap durante la instalación. El bootstrap genera `USER_BIO` desde:
+> - `ABOUT-ME/about-me.md` (si existe en el folder padre del pipeline)
+> - `ABOUT-ME/my-company.md` (si existe)
+> - O preguntas vía `AskUserQuestion` si no hay ABOUT-ME.
+>
+> Formato esperado del `USER_BIO`:
+> "[N años en X], [ex-rol Y en empresa-emblemática]. Ha trabajado con {{ANCHOR_CLIENTS_HISTORICAL}}. Hoy [rol-actual] de [empresa-actual] con [N] clientes activos: {{ANCHOR_CLIENTS_CURRENT}}."
 
 Tono: directo, datos primero, sin marketing speak, sin emojis, sin corporate.
 
@@ -316,7 +324,7 @@ Cada body slide cubre un punto del post. Si hay <7 puntos en el post, usa menos 
 
 ### Fechas y horas
 
-Cadencia estándar: martes 09:30, miércoles 08:45, jueves 09:15.
+Cadencia estándar: {{CADENCE}}.
 
 Si hay >3 drafts, propón viernes 10:00 y siguiente lunes 09:00, pero confirma antes de exceder 3/semana.
 
@@ -324,7 +332,7 @@ Calcula fechas a partir de "hoy" — si hoy es sábado o domingo, los drafts arr
 
 ### Cifras inventadas
 
-Si user dejó "Anclaje real" vacío y no tienes una cifra de los archivos de Alfonso (Bnext, Monzo, Bit2Me, GoCardless, NovaTech, FreshBrand, DataFlow), marca con `[verifica cifra]` cualquier número.
+Si user dejó "Anclaje real" vacío y no tienes una cifra de los archivos de {{USER_NAME}} ({{ANCHOR_CLIENTS}}), marca con `[verifica cifra]` cualquier número.
 
 NUNCA inventes cifras de clientes sin marcarlas. Es la regla más importante.
 
@@ -333,7 +341,7 @@ NUNCA inventes cifras de clientes sin marcarlas. Es la regla más importante.
 ## Step 6 — Escribir los drafts a disco
 
 Para cada draft, escribe a:
-`{MOUNT}/Posts de Linkedin/OUTPUTS/drafts/{id}.json`
+`{MOUNT}/{{FOLDER_NAME}}/OUTPUTS/drafts/{id}.json`
 
 Donde `{MOUNT}` se resuelve con `MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)`.
 
@@ -352,7 +360,7 @@ Estructura JSON:
   "date": "2026-05-05",
   "postText": "Texto completo del post listo para copy-paste a LinkedIn",
   "userTake": "Confirmo",
-  "userAnclaje": "Bnext",
+  "userAnclaje": "{{ANCHOR_CLIENT_PRIMARY}}",
   "cta": "Comentar",
   "slides": [
     {"type": "cover", "title": "...", "sub": "..."},
@@ -367,16 +375,16 @@ Estructura JSON:
 }
 ```
 
-**Sobre el `slug`:** alias corto y memorable para que Alfonso pueda referirse al draft en chat sin teclear el ID feo. Genera 2-4 palabras kebab-case que capturen la idea central del post. Ejemplos: `atribucion-meta`, `h1-positioning`, `nrr-saas`, `tiktok-pay-to-play`. Reglas:
+**Sobre el `slug`:** alias corto y memorable para que {{USER_NAME}} pueda referirse al draft en chat sin teclear el ID feo. Genera 2-4 palabras kebab-case que capturen la idea central del post. Ejemplos: `atribucion-meta`, `h1-positioning`, `nrr-saas`, `tiktok-pay-to-play`. Reglas:
 - Lowercase, palabras separadas por guiones, sin acentos ni eñes
 - Máximo 30 caracteres
 - Único entre los drafts existentes — si ya existe ese slug, añade sufijo `-2`, `-3` etc.
 - Lo derivas del title o del userTake/userAnclaje, lo que sea más memorable
 
 **REGLAS DE ESTADO (críticas):**
-- `approved: false` SIEMPRE en drafts recién redactados. Alfonso debe aprobar explícitamente cada draft con "aprueba d-XXX" antes de que el publisher (scheduled task `publish-due-drafts` 8:00am) los suba a Metricool. Nunca pongas `approved: true` automáticamente.
+- `approved: false` SIEMPRE en drafts recién redactados. {{USER_NAME}} debe aprobar explícitamente cada draft con "aprueba d-XXX" antes de que el publisher (scheduled task `publish-due-drafts` 8:00am) los suba a Metricool. Nunca pongas `approved: true` automáticamente.
 - `published: false` SIEMPRE inicial. Solo el publisher cambia este flag a `true` después de subirlo a Metricool con éxito.
-- `date` y `time` opcionales pero recomendados. Si Alfonso no quiere programar todavía (caso "déjame esto en backlog"), pon `date: null` (o omite el campo). El draft entonces aparece en la sección "Backlog · drafts sin programar" del artifact.
+- `date` y `time` opcionales pero recomendados. Si {{USER_NAME}} no quiere programar todavía (caso "déjame esto en backlog"), pon `date: null` (o omite el campo). El draft entonces aparece en la sección "Backlog · drafts sin programar" del artifact.
 
 Crea la carpeta si no existe (`mkdir -p`).
 
@@ -392,8 +400,8 @@ Pasos exactos:
 
 ```bash
 MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)
-SCRIPT="$MNT/Posts de Linkedin/OUTPUTS/_internal/scripts/build_artifact_html.py"
-OUT_HTML="$MNT/Posts de Linkedin/OUTPUTS/_internal/built/pipeline.html"
+SCRIPT="$MNT/{{FOLDER_NAME}}/OUTPUTS/_internal/scripts/build_artifact_html.py"
+OUT_HTML="$MNT/{{FOLDER_NAME}}/OUTPUTS/_internal/built/pipeline.html"
 python3 "$SCRIPT" "$OUT_HTML"
 ```
 
@@ -402,7 +410,7 @@ El script lee TODOS los drafts en `OUTPUTS/drafts/*.json` + los news JSONs exist
 2. Llama `mcp__cowork__update_artifact` con:
 - `id`: `linkedin-content-pipeline`
 - `update_summary`: `+N drafts redactados [fecha]`
-- `html_path`: `/Users/alfonsosb/PROJECTS/Cowork/curso-claude/demo-curso-vacio/PROJECTS/Posts de Linkedin/OUTPUTS/_internal/built/pipeline.html`
+- `html_path`: `/Users/alfonsosb/PROJECTS/Cowork/curso-claude/demo-curso-vacio/PROJECTS/{{FOLDER_NAME}}/OUTPUTS/_internal/built/pipeline.html`
 - `mcp_tools`: `[]`
 
 Si el script falla (no existe, error Python), no bloquea — los drafts ya están escritos. Reporta el error en el resumen final del Step 8 y dile al usuario que regenere manualmente con "actualiza el pipeline".
@@ -413,7 +421,7 @@ Si el script falla (no existe, error Python), no bloquea — los drafts ya está
 
 ```
 Listos [N] drafts:
-- d-2026-04-29-1 [titular corto] · martes 09:30
+- d-2026-04-29-1 [titular corto] · {{CADENCE_PRIMARY}}
 - d-2026-04-29-2 [titular corto] · miércoles 08:45
 - d-2026-04-29-3 [titular corto] · jueves 09:15
 
@@ -424,18 +432,18 @@ Si has marcado cifras con `[verifica cifra]` en algún draft, lístalas:
 
 ```
 Cifras a verificar antes de publicar:
-- d-2026-04-29-1: "CAC bajó 31% en Bnext" → confirma o ajusta
-- d-2026-04-29-2: "20 reviews en 7 días en NovaTech" → confirma o ajusta
+- d-2026-04-29-1: "CAC bajó 31% en {{ANCHOR_CLIENT_PRIMARY}}" → confirma o ajusta
+- d-2026-04-29-2: "20 reviews en 7 días en {{ANCHOR_CLIENT_CURRENT}}" → confirma o ajusta
 ```
 
 ---
 
 ## Reglas finales
 
-- No inventes cifras sin marcar `[verifica cifra]`. La credibilidad de Alfonso depende.
+- No inventes cifras sin marcar `[verifica cifra]`. La credibilidad de {{USER_NAME}} depende.
 - No emojis en post text ni en slides.
 - No los AI-writing tells listados arriba.
-- Cada draft suena como Alfonso despierto a las 7am pensando en LinkedIn — no community manager.
+- Cada draft suena como {{USER_NAME}} despierto a las 7am pensando en LinkedIn — no community manager.
 - Si una respuesta del usuario es ambigua o falta, no preguntes de nuevo. Usa el mejor proxy y deja nota en `userTake` o `userAnclaje` indicando que es default.
 - Si el user marca >5 items en el payload, ofrece dividir en 2 batches antes de empezar.
 - No escribas a `queue.json`. La cola es del pasado.
