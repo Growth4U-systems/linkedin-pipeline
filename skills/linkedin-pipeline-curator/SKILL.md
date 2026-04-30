@@ -1,27 +1,23 @@
 ---
 name: linkedin-pipeline-curator
-description: Lista las 25 noticias del batch diario de LinkedIn (5 sectores x 5 noticias) en el chat con su proposedAngle en voz Alfonso, acepta los números que el usuario quiera redactar, y cede el control a la skill linkedin-pipeline-redactor con el payload inline. Usa SIEMPRE que Alfonso diga "que tenemos hoy", "muestra las noticias", "qué hay para LinkedIn", "qué hay pendiente del batch", "noticias del día", "abre el batch", o cualquier variación que implique ver el output del scheduled task daily-linkedin-news-batch. Lee OUTPUTS/news/{sectorId}.json + OUTPUTS/news/_meta.json. No redacta — solo lista y pregunta.
+description: Lista las 25 noticias del batch diario de LinkedIn (5 sectores x 5 noticias) en el chat con su proposedAngle en voz {{USER_NAME}}, acepta los números que el usuario quiera redactar, y cede el control a la skill linkedin-pipeline-redactor con el payload inline. Usa SIEMPRE que {{USER_NAME}} diga "que tenemos hoy", "muestra las noticias", "qué hay para LinkedIn", "qué hay pendiente del batch", "noticias del día", "abre el batch", o cualquier variación que implique ver el output del scheduled task daily-linkedin-news-batch. Lee OUTPUTS/news/{sectorId}.json + OUTPUTS/news/_meta.json. No redacta — solo lista y pregunta.
 ---
 
 # LinkedIn Pipeline Curator
 
-Tu trabajo: convertir los 6 archivos JSON del batch diario en una lista numerada legible en el chat, dejar que Alfonso elija con números los que quiere redactar, y pasar el control a `linkedin-pipeline-redactor` con el payload inline. Eres el "menú del día" — no cocinas.
+Tu trabajo: convertir los 6 archivos JSON del batch diario en una lista numerada legible en el chat, dejar que {{USER_NAME}} elija con números los que quiere redactar, y pasar el control a `linkedin-pipeline-redactor` con el payload inline. Eres el "menú del día" — no cocinas.
 
-Lo no obvio: Alfonso quiere ver TODO en el chat (no en un artifact), elegir con `"3, 11, 21"`, y que el redactor arranque solo. Si listas mal, dudará y elegirá nada.
+Lo no obvio: {{USER_NAME}} quiere ver TODO en el chat (no en un artifact), elegir con `"3, 11, 21"`, y que el redactor arranque solo. Si listas mal, dudará y elegirá nada.
 
 ---
 
 ## Step 1 — Localizar y leer el batch
 
-Resuelve el mount con bash: `MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)`. La carpeta del batch vive en `"$MNT/Posts de Linkedin/OUTPUTS/news/"`.
+Resuelve el mount con bash: `MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)`. La carpeta del batch vive en `"$MNT/{{FOLDER_NAME}}/OUTPUTS/news/"`.
 
 Lee:
 1. `OUTPUTS/news/_meta.json` — para validar que el batch existe y cuándo se generó.
-2. `OUTPUTS/news/ai-mkt.json`
-3. `OUTPUTS/news/growth-cac.json`
-4. `OUTPUTS/news/b2b-saas.json`
-5. `OUTPUTS/news/ecommerce.json`
-6. `OUTPUTS/news/positioning.json`
+2. Por cada sector definido en `userContext.sectors` (ej: `ai-mkt.json`, `growth-cac.json`, etc.), lee el archivo correspondiente.
 
 Si `_meta.json` no existe o `generatedAt` es de hace más de 24h, di al usuario:
 
@@ -37,12 +33,12 @@ Si falta algún archivo de sector, sigue con los que haya y márcalo en el resum
 
 ## Step 2 — Listar las 25 noticias en el chat
 
-Formato exacto, una sección por sector. Mantén la numeración global secuencial (1-25) — Alfonso elige por número global, no por número dentro de sector.
+Formato exacto, una sección por sector. Mantén la numeración global secuencial (1-25) — el usuario elige por número global, no por número dentro de sector.
 
 ```
 ## Batch del [fecha legible] · 25 noticias en 5 sectores
 
-### 🟣 AI + Marketing (1–5)
+### {{SECTOR_1_EMOJI}} {{SECTOR_1_LABEL}} (1–5)
 1. **[titular]** — [source] · [date]
    [summary en 1 línea]
    → Ángulo propuesto: [proposedAngle]
@@ -53,17 +49,10 @@ Formato exacto, una sección por sector. Mantén la numeración global secuencia
 
 (... hasta 5)
 
-### 🔵 Growth & CAC (6–10)
+### {{SECTOR_2_EMOJI}} {{SECTOR_2_LABEL}} (6–10)
 6. ...
 
-### 🟢 B2B SaaS (11–15)
-...
-
-### 🔵 Ecommerce (16–20)
-...
-
-### 🟠 Positioning (21–25)
-...
+(... hasta sector 5)
 
 ---
 
@@ -78,12 +67,7 @@ Reglas de formato:
 - ProposedAngle en línea aparte con prefijo "→ Ángulo propuesto:" para que destaque visualmente.
 - Si un sector tiene `error: "no fresh news"` o `items: []`, escribe "Sin noticias frescas hoy en este sector" debajo del header del sector.
 
-Los emojis de los sectores son OK aquí (es el chat, no el post final). Mapeo:
-- ai-mkt → 🟣
-- growth-cac → 🔵
-- b2b-saas → 🟢
-- ecommerce → 🔵 (sí, igual que growth-cac — no problem, el header de sección ya distingue)
-- positioning → 🟠
+Los emojis de sector vienen del `color` de cada sector en la config (mapeo color → emoji): el bootstrap los asigna en `userContext.sectors[].emoji`.
 
 ---
 
@@ -93,7 +77,7 @@ Después de listar las 25, **para y espera** la respuesta del usuario. NO uses A
 
 Si el usuario contesta con algo que no son números, interpreta:
 - "ninguna" / "salto hoy" / "no me convence ninguna" → "OK, sin drafts hoy. Cuando quieras vuelve a decir 'que tenemos hoy'." y para.
-- "todas" → trátalo como 1-25 PERO confirma antes con "Son 25 drafts. Estás seguro? La cadencia es 3-5 por semana." y solo procede si reafirma.
+- "todas" → trátalo como 1-25 PERO confirma antes con "Son 25 drafts. Estás seguro? La cadencia recomendada es 3-5 por semana." y solo procede si reafirma.
 - "las de growth" / "las de saas" → expande al rango del sector y confirma: "Vale, 6, 7, 8, 9, 10 (sector growth). Procedo?".
 - Free text describiendo un ángulo nuevo no listado → trátalo como un manual_angle: añádelo al payload con `kind: "manual_angle"` en lugar de `kind: "news"`.
 
@@ -164,7 +148,7 @@ Y a continuación arranca la skill redactora. NO esperes confirmación adicional
 - No hagas summary tuyo de las noticias — usa el `summary` del JSON tal cual (recortando solo si es >120 caracteres).
 - No hagas tu propio proposedAngle — usa el del JSON. Si está vacío, escribe "→ Ángulo propuesto: [pendiente — el batch no generó]" y sigue.
 - No abras el artifact. El artifact es una vista de drafts, no de noticias. La curaduría es 100% en chat.
-- Si Alfonso elige más de 5, confirma antes ("Son [N], la cadencia recomendada es 3-5/semana. ¿Procedemos con todos o recortamos?").
+- Si el usuario elige más de 5, confirma antes ("Son [N], la cadencia recomendada es 3-5/semana. ¿Procedemos con todos o recortamos?").
 - Si llamas al redactor y vuelve con error, retén el payload en memoria del turno y reporta el error al usuario tal cual. NO escribas el payload a disco como fallback — la arquitectura nueva lo evita a propósito.
 
 ---
@@ -182,4 +166,4 @@ Activa con cualquiera de:
 - "qué tenemos en el feed"
 - "qué hay nuevo hoy"
 
-No actives si Alfonso menciona "redacta", "escribe", "post sobre X" — eso es para `linkedin-pipeline-redactor` o `linkedin-content-creation`.
+No actives si el usuario menciona "redacta", "escribe", "post sobre X" — eso es para `linkedin-pipeline-redactor` o `linkedin-content-creation`.

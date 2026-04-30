@@ -20,20 +20,41 @@ import glob
 
 
 def find_workspace_root():
-    for s in glob.glob('/sessions/*/mnt'):
-        candidate = os.path.join(s, 'Posts de Linkedin')
-        if os.path.isdir(candidate):
-            return candidate
+    """Auto-detecta la carpeta del pipeline (sin hardcodes de nombre).
+
+    Estrategia (en orden):
+      1. ENV var LINKEDIN_PIPELINE_FOLDER si está set y contiene OUTPUTS/.
+      2. Path relativo desde el script (asume OUTPUTS/_internal/scripts/).
+      3. cwd o ancestros que contengan OUTPUTS/news y OUTPUTS/drafts.
+      4. Fallback: cualquier subdir de /sessions/*/mnt con OUTPUTS/.
+    """
+    # 1. ENV var explícita
+    env_folder = os.environ.get('LINKEDIN_PIPELINE_FOLDER')
+    if env_folder and os.path.isdir(os.path.join(env_folder, 'OUTPUTS')):
+        return env_folder
+
+    # 2. Path relativo desde el script
     script_dir = os.path.dirname(os.path.abspath(__file__))
     workspace = os.path.normpath(os.path.join(script_dir, '..', '..', '..'))
     if os.path.isdir(os.path.join(workspace, 'OUTPUTS')):
         return workspace
+
+    # 3. cwd o ancestros
     cwd = os.getcwd()
     while cwd != '/':
-        if os.path.basename(cwd) == 'Posts de Linkedin':
+        if os.path.isdir(os.path.join(cwd, 'OUTPUTS', 'news')):
             return cwd
         cwd = os.path.dirname(cwd)
-    raise RuntimeError("No encuentro la carpeta 'Posts de Linkedin'")
+
+    # 4. Cualquier subdir de mounts con OUTPUTS/
+    for s in glob.glob('/sessions/*/mnt/*'):
+        if os.path.isdir(os.path.join(s, 'OUTPUTS', 'news')) and os.path.isdir(os.path.join(s, 'OUTPUTS', 'drafts')):
+            return s
+
+    raise RuntimeError(
+        "No encuentro la carpeta del pipeline. "
+        "Set LINKEDIN_PIPELINE_FOLDER env var, o ejecuta el script desde dentro de la carpeta del pipeline."
+    )
 
 
 def load_news(workspace_root):
