@@ -44,7 +44,11 @@ Guarda `ENTORNO` (`code` o `cowork`). Cambia cuatro cosas en el resto de pasos:
 | Panel | fichero HTML que se abre en el navegador | artifact de Cowork |
 | Rutinas | `mcp__scheduled-tasks__create_scheduled_task` | igual |
 
-En Claude Code, si el usuario no tiene ABOUT-ME pero sí un `CLAUDE.md` con su ficha (quién es, a quién vende, su tono, sus clientes), léelo: cuenta como ABOUT-ME.
+Si no hay `ABOUT-ME/`, busca la ficha en otros nombres habituales: `ficha-negocio.md` y `estilo.md` (los del curso Claude Agentic), o un `CLAUDE.md` con su ficha (quién es, a quién vende, su tono, sus clientes). Si el `CLAUDE.md` apunta a otro fichero, léelo también. Cualquiera de ellos cuenta como ABOUT-ME, en Claude Code y en Cowork.
+
+```bash
+find "$BASE" -maxdepth 4 \( -name "ficha-negocio.md" -o -name "estilo.md" -o -name "CLAUDE.md" \) -not -path "*/node_modules/*" 2>/dev/null
+```
 
 Si encuentras una carpeta `ABOUT-ME/`:
 
