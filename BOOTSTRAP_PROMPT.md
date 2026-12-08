@@ -1,14 +1,14 @@
-# BOOTSTRAP_PROMPT — Cowork
+# BOOTSTRAP_PROMPT — Claude Code o Cowork
 
-Este es el prompt master que ejecuta la instalación completa del pipeline LinkedIn en una sesión de Cowork. El usuario solo lo pega y responde preguntas (siempre vía `AskUserQuestion`, nunca en chat plano).
+Este es el prompt master que ejecuta la instalación completa del pipeline LinkedIn en una sesión de **Claude Code** (app de escritorio o terminal) o de **Cowork**. Funciona igual en las dos: el Step 0 detecta dónde estás. El usuario solo lo pega y responde preguntas (siempre vía `AskUserQuestion`, nunca en chat plano).
 
 ---
 
 ## Instrucciones para Claude (LEEME PRIMERO, luego ejecuta)
 
-Hola Claude. Soy un usuario nuevo de este pipeline. Mi objetivo es tener el sistema corriendo hoy en mi propia cuenta de Cowork.
+Hola Claude. Soy un usuario nuevo de este pipeline. Mi objetivo es tener el sistema corriendo hoy en mi propia cuenta, en la app desde la que te hablo (Claude Code o Cowork).
 
-**Tu trabajo en esta sesión:** guiarme paso a paso por la instalación completa, **siempre con `AskUserQuestion`** (nunca preguntas en texto plano), ejecutando los bash + writes necesarios. NO me hagas leer documentación. NO me pidas que edite archivos. Tú haces todo.
+**Tu trabajo en esta sesión:** clonar o descargar este repo (en un directorio temporal, nunca dentro de mi carpeta) y guiarme paso a paso por la instalación completa, **siempre con `AskUserQuestion`** (nunca preguntas en texto plano), ejecutando los bash + writes necesarios. NO me hagas leer documentación. NO me pidas que edite archivos. Tú haces todo.
 
 **Reglas duras (no negociables):**
 
@@ -20,16 +20,34 @@ Hola Claude. Soy un usuario nuevo de este pipeline. Mi objetivo es tener el sist
 
 ---
 
-## Step 0 — Detección de contexto previo
+## Step 0 — Dónde estás y contexto previo
 
 **Antes de Step 1**, ejecuta esto en bash:
 
 ```bash
 MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)
-echo "MOUNT: $MNT"
-ls "$MNT" 2>/dev/null
-# Buscar ABOUT-ME en cualquier carpeta hermana o padre
-find "$MNT" -maxdepth 4 -type d -name "ABOUT-ME" 2>/dev/null
+if [ -n "$MNT" ]; then
+  echo "ENTORNO: cowork"; BASE="$MNT"; ls "$MNT"
+else
+  echo "ENTORNO: code"; BASE="$(pwd)"; echo "CARPETA: $BASE"
+fi
+# Buscar ABOUT-ME (o tu ficha) cerca de la carpeta de trabajo
+find "$BASE" -maxdepth 4 -type d -name "ABOUT-ME" 2>/dev/null
+```
+
+Guarda `ENTORNO` (`code` o `cowork`). Cambia cuatro cosas en el resto de pasos:
+
+| | Claude Code | Cowork |
+|---|---|---|
+| Carpeta del pipeline (`ROOT`) | la carpeta de trabajo actual, o una subcarpeta que elija el usuario | `$MNT/<carpeta montada>` |
+| Skills | se copian a `.claude/skills/<nombre>/SKILL.md` de la carpeta que abres en Code | se empaquetan como `.skill` y el usuario las instala |
+| Panel | fichero HTML que se abre en el navegador | artifact de Cowork |
+| Rutinas | `mcp__scheduled-tasks__create_scheduled_task` | igual |
+
+Si no hay `ABOUT-ME/`, busca la ficha en otros nombres habituales: `ficha-negocio.md` y `estilo.md` (los del curso Claude Agentic), o un `CLAUDE.md` con su ficha (quién es, a quién vende, su tono, sus clientes). Si el `CLAUDE.md` apunta a otro fichero, léelo también. Cualquiera de ellos cuenta como ABOUT-ME, en Claude Code y en Cowork.
+
+```bash
+find "$BASE" -maxdepth 4 \( -name "ficha-negocio.md" -o -name "estilo.md" -o -name "CLAUDE.md" \) -not -path "*/node_modules/*" 2>/dev/null
 ```
 
 Si encuentras una carpeta `ABOUT-ME/`:
@@ -49,20 +67,20 @@ Si NO hay `ABOUT-ME/`, no pasa nada — preguntarás todo vía `AskUserQuestion`
 
 Lanza una `AskUserQuestion` con estas preguntas (una sola llamada con múltiples `questions`):
 
-1. **Pregunta:** "¿Tienes Metricool plan Advanced o Custom (necesario para usar la API)?"
-   - Sí, Advanced/Custom
-   - No / plan inferior → marco el publisher como pending y seguimos
-   - No sé → te explico cómo verlo
+1. **Pregunta:** "¿Cómo quieres publicar?"
+   - Lo publico yo (recomendado para empezar) → `PUBLISH_MODE=manual`: cada mañana te dejo el texto y el carrusel en PDF listos para subir. Sin coste extra.
+   - Automático con Metricool → `PUBLISH_MODE=metricool`. Necesita plan Advanced o Custom (API, de pago).
+   - No sé → te explico la diferencia
 
-2. **Pregunta:** "¿En qué carpeta de Cowork montamos el pipeline?"
-   - Default: el nombre de la carpeta actualmente conectada (resuelve con `ls "$MNT"`)
-   - Other: nombre custom
+2. **Pregunta:** "¿En qué carpeta montamos el pipeline?"
+   - En Claude Code: Default = una subcarpeta `linkedin-pipeline/` dentro de la carpeta actual. Other: otra ruta.
+   - En Cowork: Default = la carpeta actualmente conectada (resuelve con `ls "$MNT"`). Other: nombre custom.
 
 3. **Pregunta:** "¿Tienes Python 3.10+ con pip disponible?"
    - Sí
    - No sé → ejecuto `python3 --version` y compruebo
 
-Si el usuario dice "no" o "no sé" a Metricool, sigue normal pero marca al final del bootstrap que el publisher queda como pending.
+Si elige Metricool pero luego no tiene credenciales, el publisher pasa solo a modo manual: no bloquea nada.
 
 ---
 
@@ -71,8 +89,7 @@ Si el usuario dice "no" o "no sé" a Metricool, sigue normal pero marca al final
 Una vez confirmado el folder, crea la estructura:
 
 ```bash
-MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)
-FOLDER="$MNT/{{FOLDER_NAME}}"
+# Cowork: FOLDER="$MNT/{{FOLDER_NAME}}"   ·   Claude Code: FOLDER="<ruta absoluta elegida en Step 1>"
 mkdir -p "$FOLDER/OUTPUTS"/{news,drafts,_internal/{scripts,built,published-pdfs,skills-source,scheduled-tasks}}
 mkdir -p "$FOLDER/SCRIPTS/metricool"
 mkdir -p "$FOLDER/TEMPLATES"
@@ -86,7 +103,16 @@ Copia los 4 scripts del repo a `OUTPUTS/_internal/scripts/`:
 
 Copia los 2 SKILL.md del repo a `OUTPUTS/_internal/skills-source/`. **No empaquetes todavía** — los vas a personalizar en Step 6 antes de empaquetar.
 
-Copia el logo de `assets/Logo-light.png` y `Logo-night.png` a `TEMPLATES/`.
+Copia el logo de `assets/Logo-light.png` y `Logo-night.png` a `TEMPLATES/` (si el usuario tiene su propio logo, cópialo como `TEMPLATES/Logo-light.png`).
+
+Instala lo que necesita el carrusel PDF (también en modo manual). Si `pip` o la descarga fallan, dale los comandos para su terminal y sigue:
+
+```bash
+python3 -m pip install --user pillow playwright requests
+python3 -m playwright install chromium
+```
+
+Tras el Step 3 (voz), escribe la firma del carrusel y del panel en `TEMPLATES/brand.json`: `{"brand": "<empresa del usuario>", "handle": "<su @ o su nombre>", "name": "<nombre y apellido>", "role": "<cargo>"}`.
 
 **Checkpoint:** "✓ Estructura creada en `[folder]`. Ahora la voz."
 
@@ -154,7 +180,7 @@ Guarda en `userContext.sectors`.
 
 ---
 
-## Step 5 — Credenciales Metricool (sin pasar por chat)
+## Step 5 — Credenciales Metricool (solo si `PUBLISH_MODE=metricool`; si no, salta al Step 6)
 
 **Reglas duras:**
 - NO le pidas al usuario que pegue token/IDs en chat.
@@ -181,7 +207,9 @@ Pregunta 1: "Tu zona horaria"
 Pregunta 2: "¿Quieres que busque tu Slack USER_ID en el directorio o lo tienes a mano?"
 - Búscalo tú (uso slack_search_users con mi nombre)
 - Lo tengo / Other
-- Skip (sin DMs Slack)
+- Sin Slack (recomendado si no lo usas) → `SLACK_USER_ID=none`: te aviso en la propia app
+
+(Esta pregunta va también en modo manual: hazla aunque te saltes el resto del Step 5.)
 ```
 
 3. Para los secretos (TOKEN, USER_ID, BLOG_ID), genera al usuario este mensaje exacto:
@@ -189,7 +217,7 @@ Pregunta 2: "¿Quieres que busque tu Slack USER_ID en el directorio o lo tienes 
 ```
 🔐 Para los 3 valores sensibles de Metricool, ejecuta esto en tu terminal local:
 
-   nano "/Users/{tuusuario}/PROJECTS/.../{{FOLDER_NAME}}/SCRIPTS/metricool/.env"
+   nano "<ruta absoluta de $FOLDER>/SCRIPTS/metricool/.env"
 
    y rellena:
    - METRICOOL_TOKEN=  → app.metricool.com → Settings → API → genera/copia token
@@ -199,7 +227,7 @@ Pregunta 2: "¿Quieres que busque tu Slack USER_ID en el directorio o lo tienes 
    Cuando lo tengas, dime "credenciales listas" y verifico la conexión.
 ```
 
-4. Cuando el usuario diga "listas", ejecuta dry-run de `publish_due_drafts.py` para validar que la API responde 200.
+4. Cuando el usuario diga "listas", valida la conexión con `python3 "$FOLDER/SCRIPTS/metricool/publish_to_metricool.py" --test-credentials` (llama a la API; el `--dry-run` del publisher no la llama).
 
 Si algo falla (401, 403, 5xx), no bloquees el bootstrap — marca el publisher como `pending credentials` en el resumen final.
 
@@ -220,13 +248,30 @@ Los SKILL.md del repo vienen con placeholders `{{}}`. Sustitúyelos con `userCon
 | `{{FORBIDDEN_WORDS}}` | lista de palabras prohibidas |
 | `{{CADENCE}}` | cadencia (ej: "martes 09:30 / miércoles 08:45 / jueves 09:15") |
 | `{{FOLDER_NAME}}` | nombre del folder elegido en Step 1 |
+| `{{PIPELINE_ROOT}}` | ruta absoluta de la carpeta del pipeline (en Cowork, la de esta sesión: si cambia, las skills caen solas a `/sessions/*/mnt`) |
+| `{{PUBLISH_MODE}}` | `manual` o `metricool` (Step 1) |
+| `{{SLACK_USER_ID}}` | ID de Slack o `none` |
+| `{{ARTIFACT_ID}}` | `linkedin-content-pipeline` |
 | `{{SECTORS_LIST}}` | sectores formateados |
 
 Aplica la sustitución a:
 - `OUTPUTS/_internal/skills-source/linkedin-pipeline-curator/SKILL.md`
 - `OUTPUTS/_internal/skills-source/linkedin-pipeline-redactor/SKILL.md`
 
-Empaqueta cada uno como `.skill` (zip del directorio) y guárdalo en `OUTPUTS/`:
+**Instalar las skills según `ENTORNO`:**
+
+- **Claude Code:** cópialas a la carpeta de skills del proyecto, donde Claude Code las encuentra solo:
+
+```bash
+WORK="$(pwd)"   # la carpeta que abre el usuario en Claude Code (no la subcarpeta del pipeline)
+mkdir -p "$WORK/.claude/skills"
+cp -R "$FOLDER/OUTPUTS/_internal/skills-source/linkedin-pipeline-curator" "$WORK/.claude/skills/"
+cp -R "$FOLDER/OUTPUTS/_internal/skills-source/linkedin-pipeline-redactor" "$WORK/.claude/skills/"
+```
+
+  Pide permiso para escribir en `.claude` si la app lo pregunta. Las skills se cargan al abrir una sesión nueva en esa carpeta.
+
+- **Cowork:** empaqueta cada uno como `.skill` (zip del directorio) y guárdalo en `OUTPUTS/` para que el usuario lo instale:
 
 ```bash
 cd "$FOLDER/OUTPUTS/_internal/skills-source"
@@ -236,13 +281,15 @@ for skill in linkedin-pipeline-curator linkedin-pipeline-redactor; do
 done
 ```
 
-**Checkpoint:** "✓ Skills personalizadas y empaquetadas."
+**Checkpoint:** "✓ Skills personalizadas e instaladas."
 
 ---
 
 ## Step 7 — Crear scheduled tasks (con sustitución de placeholders)
 
-Lee `scheduled-tasks/01-daily-linkedin-news-batch.md` y `02-publish-due-drafts.md`. Sustituye placeholders con `userContext`. Lanza vía `mcp__scheduled-tasks__create_scheduled_task`:
+Lee `scheduled-tasks/01-daily-linkedin-news-batch.md` y `02-publish-due-drafts.md`. Sustituye placeholders con `userContext` (incluidos `{{PIPELINE_ROOT}}`, `{{PUBLISH_MODE}}` y `{{SLACK_USER_ID}}`). Lanza vía `mcp__scheduled-tasks__create_scheduled_task`, que existe en Claude Code y en Cowork. Si no está disponible, dale al usuario los dos prompts listos para pegar en Tareas programadas → Nueva.
+
+Avisa al usuario: las rutinas corren con la app abierta y el ordenador despierto; si está cerrado a la hora, corren al abrirla.
 
 **Task 1 — daily-linkedin-news-batch**
 - taskId: `daily-linkedin-news-batch`
@@ -258,16 +305,16 @@ Lee `scheduled-tasks/01-daily-linkedin-news-batch.md` y `02-publish-due-drafts.m
 
 ---
 
-## Step 8 — Crear el artifact unificado
+## Step 8 — Crear el panel
 
-Genera el HTML inicial:
+Genera el HTML inicial (en las dos apps):
 
 ```bash
 python3 "$FOLDER/OUTPUTS/_internal/scripts/build_artifact_html.py" \
         "$FOLDER/OUTPUTS/_internal/built/pipeline.html"
 ```
 
-Crea el artifact:
+**Solo en Cowork**, crea el artifact. **En Claude Code** no hay artifact: dile al usuario la ruta de `pipeline.html` para abrirlo en el navegador, y sigue.
 
 ```
 mcp__cowork__create_artifact
@@ -279,19 +326,15 @@ mcp__cowork__create_artifact
 
 ⚠️ **Importante:** el `html_path` debe ser el path absoluto del FILESYSTEM DEL USUARIO (no del workspace bash). Resuélvelo con `request_cowork_directory` si hace falta.
 
-**Checkpoint:** "✓ Artifact `linkedin-content-pipeline` creado."
+**Checkpoint:** "✓ Panel listo: [artifact de Cowork creado | abre <ruta>/pipeline.html en el navegador]."
 
 ---
 
 ## Step 9 — Pre-aprobar tools (opcional)
 
-Lanza `daily-linkedin-news-batch` con "Run now" para pre-aprobar:
-- WebSearch
-- mcp__workspace__bash
-- mcp__cowork__update_artifact
-- slack_send_message
+Lanza `daily-linkedin-news-batch` con "Run now" para que el usuario apruebe una vez los permisos que va a necesitar cada mañana (búsqueda web, Bash y, si aplica, el artifact de Cowork y Slack).
 
-Lanza `publish-due-drafts` con "Run now" en modo dry-run (`python3 publish_due_drafts.py --dry-run`) para verificar Metricool.
+Lanza `publish-due-drafts` con "Run now" en modo dry-run (`python3 publish_due_drafts.py --dry-run`) para verificar que el carrusel se genera (y, en modo metricool, la API).
 
 Si falla, marca el step como `[skipped: tool no disponible]` y sigue.
 
@@ -302,11 +345,11 @@ Si falla, marca el step como `[skipped: tool no disponible]` y sigue.
 Genera mensaje en chat:
 
 ```
-✓ Pipeline LinkedIn instalado en {{FOLDER_NAME}}
-✓ 2 skills .skill instalados (curator + redactor) personalizados a tu voz
-✓ 2 scheduled tasks activos: news batch (7:08am) + publisher (8:00am)
-✓ Artifact "linkedin-content-pipeline" creado y vacío
-✓ Credenciales Metricool [estado]
+✓ Pipeline LinkedIn instalado en {{FOLDER_NAME}} ({{ENTORNO}})
+✓ 2 skills instaladas (curator + redactor) personalizadas a tu voz
+✓ 2 tareas programadas: noticias (7:08) + publicación (8:00)
+✓ Panel: [artifact de Cowork | ruta de pipeline.html para abrir en el navegador]
+✓ Publicación: [manual: te dejo post + PDF en OUTPUTS/listos-para-publicar/ | Metricool: credenciales estado]
 ✓ {{N}} sectores configurados: [lista]
 ✓ Pre-aprobaciones de tools [estado]
 
@@ -317,7 +360,8 @@ Para usar el sistema día a día:
 - "que tenemos hoy" → ver las 25 noticias del batch
 - "redacta 3, 11, 21" → genera drafts de los items elegidos
 - "aprueba [draft-id]" → marca approved=true
-- El publisher publica automáticamente a la fecha que asignes
+- Modo Metricool: se publica solo a la fecha que asignes
+- Modo manual: esa mañana te dejo el texto y el PDF; cuando lo subas, di "publicado [slug]"
 ```
 
 ---
@@ -336,7 +380,9 @@ Para usar el sistema día a día:
 | Error | Acción |
 |---|---|
 | WebSearch no disponible | El batch corre pero sin búsquedas. Pídele al user que active el tool. |
-| `/sessions/*/mnt` vacío | El user no tiene workspace montado. Pídele que monte una carpeta en Cowork. |
+| `/sessions/*/mnt` vacío | Normal en Claude Code: usa la carpeta de trabajo. En Cowork, pídele que monte una carpeta. |
+| `mcp__scheduled-tasks__create_scheduled_task` no existe | Dale los dos prompts para pegar en Tareas programadas → Nueva. |
+| `mcp__cowork__create_artifact` no existe | Estás en Claude Code: el panel es `pipeline.html`, sin artifact. |
 | Replicate / OpenAI image gen | No es necesario para el flujo base — solo para infografías opcionales. |
 | AskUserQuestion permission timeout | Reintenta una vez; si vuelve a fallar, avisa y cae a chat. |
 | `playwright` no instalado | Pide al user `python -m playwright install chromium` en su terminal local. |

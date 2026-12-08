@@ -37,6 +37,8 @@ El bootstrap (en `BOOTSTRAP_PROMPT.md`) sigue una cascada para cada placeholder:
 |---|---|---|---|
 | `{{FOLDER_NAME}}` | string | Nombre del folder donde vive el pipeline | "Linkedin Content System" |
 | `{{ARTIFACT_ID}}` | slug | ID del artifact unificado en Cowork | "linkedin-content-pipeline" |
+| `{{PIPELINE_ROOT}}` | ruta | Ruta absoluta de la carpeta del pipeline. En Claude Code es fija; en Cowork cambia por sesión y las skills caen a `/sessions/*/mnt/{{FOLDER_NAME}}` | "/Users/ana/Trabajo/linkedin-pipeline" |
+| `{{PUBLISH_MODE}}` | enum | `manual` (publicas tú) o `metricool` | "manual" |
 
 ## Placeholders de sectores
 
@@ -58,7 +60,7 @@ El bootstrap (en `BOOTSTRAP_PROMPT.md`) sigue una cascada para cada placeholder:
 
 | Placeholder | Tipo | Uso | Ejemplo |
 |---|---|---|---|
-| `{{SLACK_USER_ID}}` | string | User ID Slack para auto-DM | "U08HEPKE3DL" |
+| `{{SLACK_USER_ID}}` | string | User ID Slack para auto-DM, o `none` para avisar en la app | "U0123ABCDEF" |
 
 (Las credenciales Metricool — TOKEN, USER_ID, BLOG_ID — viven en `.env`, no en placeholders. Ver `config/.env.example`.)
 
@@ -70,7 +72,8 @@ El bootstrap (en `BOOTSTRAP_PROMPT.md`) sigue una cascada para cada placeholder:
 
 ```bash
 MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)
-ABOUT=$(find "$MNT" -maxdepth 4 -type d -name "ABOUT-ME" 2>/dev/null | head -1)
+BASE="${MNT:-$(pwd)}"   # Cowork: la carpeta montada · Claude Code: la carpeta de trabajo
+ABOUT=$(find "$BASE" -maxdepth 4 -type d -name "ABOUT-ME" 2>/dev/null | head -1)
 ```
 
 Si `$ABOUT` existe, lee:
@@ -109,7 +112,7 @@ Aplica todas las sustituciones a:
 - `OUTPUTS/_internal/skills-source/linkedin-pipeline-redactor/SKILL.md`
 - Prompts de los 2 scheduled tasks (antes de `mcp__scheduled-tasks__create_scheduled_task`)
 
-Con `sed -i 's|{{USER_NAME}}|Alfonso Sainz de Baranda|g'` o equivalente con bash heredoc.
+Con un script de Python (`str.replace`), no con `sed -i`: en macOS `sed -i` necesita `''` y un `&` o un `|` en un nombre o una ruta rompe la sustitución.
 
 ---
 
@@ -118,7 +121,7 @@ Con `sed -i 's|{{USER_NAME}}|Alfonso Sainz de Baranda|g'` o equivalente con bash
 Tras ejecutar todo, el bootstrap valida que NO quedan placeholders sin sustituir:
 
 ```bash
-FOLDER="$MNT/{{FOLDER_NAME}}"
+FOLDER="{{PIPELINE_ROOT}}"
 RESIDUAL=$(grep -rE "\{\{[A-Z_]+\}\}" "$FOLDER/OUTPUTS/_internal/" 2>/dev/null)
 if [ -n "$RESIDUAL" ]; then
   echo "⚠️  Placeholders residuales (revisa):"

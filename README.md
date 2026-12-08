@@ -1,32 +1,32 @@
 # linkedin-pipeline
 
-> Pipeline LinkedIn end-to-end en Cowork: del scraping diario de noticias a la publicación automática en Metricool, con tu voz, tu approval gate, y carruseles PDF generados localmente.
+> Pipeline LinkedIn end-to-end para **Claude Code o Cowork**: del rastreo diario de noticias al post listo para publicar, con tu voz, tu aprobación antes de cada post y carruseles PDF generados en local. La publicación automática en Metricool es opcional.
 
 **Tiempo humano por draft:** ~5 minutos.
-**Stack:** Cowork (Claude desktop) + Python + Metricool API + Slack DM.
-**Coste mensual estimado:** 30-60 EUR (Metricool plan API).
+**Stack:** Claude Code o Cowork (app de escritorio de Claude) + Python. Opcionales: Metricool API para publicar solo, Slack para los avisos.
+**Coste mensual:** 0 € extra si publicas tú. 30-60 € si quieres publicación automática (Metricool plan API).
 
 ---
 
 ## Get started en 1 paso
 
-Abre Cowork, abre un chat nuevo, y pega esto:
+Abre tu carpeta de trabajo en **Claude Code** (o una carpeta conectada en **Cowork**), abre un chat nuevo y pega esto:
 
 ```
-Setup el LinkedIn pipeline desde https://github.com/Growth4U-systems/linkedin-pipeline.
-Lee BOOTSTRAP_PROMPT.md y guíame por la instalación completa preguntándome lo que necesites
-(sectores, voz, credenciales, etc) vía AskUserQuestion. Quiero el sistema funcionando hoy.
+Instala el pipeline de LinkedIn desde https://github.com/Growth4U-systems/linkedin-pipeline.
+Lee BOOTSTRAP_PROMPT.md y guíame por la instalación preguntándome lo que necesites
+(sectores, voz, cómo quiero publicar) con AskUserQuestion. Quiero el sistema funcionando hoy.
 ```
 
-Cowork va a:
-1. **Clonar el repo** en `/tmp/linkedin-pipeline/`
-2. **Leer `BOOTSTRAP_PROMPT.md`** — el manifiesto de instalación
-3. **Detectar tu `ABOUT-ME/`** si lo tienes — autocompleta voz, clientes, empresa
-4. **Hacerte 6-8 preguntas** vía `AskUserQuestion` (nunca chat plano) por lo que falte
-5. **Personalizar las skills** sustituyendo placeholders con tus datos
-6. **Crear los 2 scheduled tasks** (batch diario 7:08am + publisher 8:00am)
-7. **Generar el artifact** unificado en Cowork
-8. **Pre-aprobar tools** para que las tareas corran sin pedir permiso cada vez
+Claude va a:
+1. **Detectar dónde estás** (Claude Code o Cowork) y adaptar rutas, skills y panel
+2. **Descargar el repo** en un directorio temporal y leer `BOOTSTRAP_PROMPT.md`
+3. **Leer tu ficha** (`ABOUT-ME/` o tu `CLAUDE.md`) si la tienes: voz, clientes, empresa
+4. **Hacerte 6-8 preguntas** vía `AskUserQuestion` por lo que falte, entre ellas si publicas tú o con Metricool
+5. **Personalizar e instalar las skills** (en Code, en `.claude/skills/` de tu carpeta)
+6. **Crear las 2 tareas programadas** (noticias 7:08 + publicación 8:00)
+7. **Generar el panel** (artifact en Cowork; fichero HTML en Code)
+8. **Lanzar una prueba** para que apruebes los permisos una vez
 
 Total: ~30 min. **No editas código. No tocas YAMLs.** Sólo respondes preguntas.
 
@@ -39,8 +39,11 @@ Total: ~30 min. **No editas código. No tocas YAMLs.** Sólo respondes preguntas
 3. **Eliges 3 números** ("3, 11, 21") y la skill arranca: te lee el artículo, busca posiciones del mercado, te hace 4 preguntas profundas que sacan TU opinión real.
 4. **Genera el draft**: post de 800-1500 chars + carrusel 9 slides en tu voz, anclado en TUS clientes.
 5. **Lo apruebas en chat** (`aprueba creativo-vs-targeting`) y le asignas fecha y hora.
-6. **8:00am del día programado · scheduled task** genera el carrusel PDF, lo programa en Metricool con tu API.
-7. **A la hora exacta**, tu post sale en LinkedIn.
+6. **8:00am del día programado · scheduled task** genera el carrusel PDF y:
+   - **modo manual** (por defecto): te deja el texto y el PDF en `OUTPUTS/listos-para-publicar/` y te avisa. Lo subes tú y dices `publicado creativo-vs-targeting`.
+   - **modo Metricool**: lo programa con tu API y a la hora exacta sale en LinkedIn.
+
+Las tareas programadas corren con la app abierta y el ordenador despierto. Si está cerrado a la hora, corren al abrirla.
 
 ---
 
@@ -81,7 +84,7 @@ Total: ~30 min. **No editas código. No tocas YAMLs.** Sólo respondes preguntas
 
 El sistema NO tiene nada hardcodeado. Todo se rellena en runtime.
 
-**Si tienes la carpeta `ABOUT-ME/` en tu proyecto Cowork**, el bootstrap la lee automáticamente:
+**Si tienes la carpeta `ABOUT-ME/` (o tu ficha en el `CLAUDE.md`)**, el bootstrap la lee automáticamente:
 - `about-me.md` → `{{USER_NAME}}`, `{{USER_ROLE}}`, `{{USER_BIO}}`
 - `my-company.md` → `{{COMPANY_NAME}}`, `{{ANCHOR_CLIENTS_CURRENT}}`
 - `ejemplos-mi-voz.md` → tono, ejemplos de redacción
@@ -100,14 +103,14 @@ Ver `PLACEHOLDERS.md` para la referencia completa.
 
 ## Requirements
 
-- Cowork (Claude desktop) instalado
+- Claude Code (app de escritorio o terminal) o Cowork
 - Python 3.10+ con `Pillow`, `playwright`, `requests`
   ```
   pip install playwright pillow requests
   python -m playwright install chromium
   ```
-- Metricool plan Advanced o Custom (~25-50 EUR/mes) — ver `config/.env.example` para cómo encontrar las credenciales
-- Slack workspace donde puedas auto-DM (opcional pero recomendado)
+- Opcional: Metricool plan Advanced o Custom (~25-50 EUR/mes) para publicar solo. Ver `config/.env.example`
+- Opcional: Slack, si quieres los avisos por DM
 
 ---
 

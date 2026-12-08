@@ -9,8 +9,9 @@ Lee SIEMPRE:
   - OUTPUTS/news/{_meta,ai-mkt,growth-cac,b2b-saas,ecommerce,positioning}.json
   - OUTPUTS/drafts/d-*.json
 
-Escribe un HTML unificado con dos pestañas. Para pushar al artifact:
-  mcp__cowork__update_artifact(id="linkedin-content-pipeline", html_path=<output_path>, mcp_tools=[])
+Escribe un HTML unificado con dos pestañas.
+  - En Cowork: se sube al artifact con mcp__cowork__update_artifact(id="linkedin-content-pipeline", html_path=<output_path>, mcp_tools=[])
+  - En Claude Code: el panel es el propio fichero; ábrelo en el navegador.
 """
 
 import json
@@ -88,10 +89,27 @@ def load_drafts(workspace_root):
     return out
 
 
-def build_unified_html(news_bundle, drafts):
+def load_brand(workspace_root):
+    """Firma del panel desde TEMPLATES/brand.json: brand, handle, name, role. Todo opcional."""
+    try:
+        with open(os.path.join(workspace_root, 'TEMPLATES', 'brand.json'), encoding='utf-8') as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        data = {}
+    return {k: str(data.get(k, '')) for k in ('brand', 'handle', 'name', 'role')}
+
+
+def build_unified_html(news_bundle, drafts, brand=None):
+    brand = brand or {'brand': '', 'handle': '', 'name': '', 'role': ''}
     news_json = json.dumps(news_bundle, ensure_ascii=False)
     drafts_json = json.dumps(drafts, ensure_ascii=False)
-    return TEMPLATE.replace('__NEWS_PLACEHOLDER__', news_json).replace('__DRAFTS_PLACEHOLDER__', drafts_json)
+    brand_json = json.dumps(brand, ensure_ascii=False).replace('</', '<\\/')
+    sub = ' · '.join(x for x in (brand['name'], brand['brand']) if x)
+    sub = sub.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+    return (TEMPLATE.replace('__NEWS_PLACEHOLDER__', news_json)
+            .replace('__DRAFTS_PLACEHOLDER__', drafts_json)
+            .replace('__BRAND_PLACEHOLDER__', brand_json)
+            .replace('__BRAND_SUB__', sub))
 
 
 TEMPLATE = r'''<!doctype html>
@@ -99,7 +117,7 @@ TEMPLATE = r'''<!doctype html>
 {
   "name": "Linkedin Content Pipeline",
   "schemaVersion": 1,
-  "description": "Pipeline LinkedIn unificado de Alfonso. Pestaña Pool (25 noticias del batch diario con angulos en su voz) y Calendario (drafts redactados, vista semanal). Datos embebidos sin bridge bash. Se actualiza desde el scheduled task batch o tras redactar drafts.",
+  "description": "Pipeline LinkedIn unificado. Pestaña Pool (25 noticias del batch diario con angulos en su voz) y Calendario (drafts redactados, vista semanal). Datos embebidos sin bridge bash. Se actualiza desde el scheduled task batch o tras redactar drafts.",
   "mcpTools": [],
   "mcpServerNames": []
 }
@@ -278,7 +296,7 @@ TEMPLATE = r'''<!doctype html>
   <span class="wordmark"><span class="g">growth</span><span class="m">4u</span></span>
   <h1>Content Pipeline</h1>
   <span class="save-ind">datos embebidos</span>
-  <div class="sub">Alfonso · Growth Systems</div>
+  <div class="sub">__BRAND_SUB__</div>
 </header>
 
 <nav class="tabs" id="tabs">
@@ -369,6 +387,7 @@ const SECTORS = [
 
 const NEWS = __NEWS_PLACEHOLDER__;
 const DRAFTS = __DRAFTS_PLACEHOLDER__;
+const BRAND = __BRAND_PLACEHOLDER__;
 const HASHTAGS_PREVIEW = "#growth #marketingdigital #B2B";
 const DAY_NAMES = ['Lunes','Martes','Miércoles','Jueves','Viernes'];
 const MONTH_NAMES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -482,7 +501,7 @@ function _tileHTML(d) {
   const state = draftState(d);
   const stateLabel = state === 'borrador' ? 'sin aprobar' : state;
   return '<div class="draft-tile" data-id="' + _esc(d.id) + '">' +
-    '<div class="tile-cover"><div class="tile-badge">Growth Systems</div><div class="tile-cover-title">' + _esc(cover.title || '') + '</div><div class="tile-cover-foot">Cover · 1/' + ((d.slides||[]).length || '?') + '</div></div>' +
+    '<div class="tile-cover"><div class="tile-badge">' + _esc(BRAND.brand) + '</div><div class="tile-cover-title">' + _esc(cover.title || '') + '</div><div class="tile-cover-foot">Cover · 1/' + ((d.slides||[]).length || '?') + '</div></div>' +
     '<div class="tile-title">' + _esc(d.title || cover.title || '') + '</div>' +
     (d.slug ? '<div class="tile-slug" title="Di esto en chat: aprueba ' + _esc(d.slug) + '">→ ' + _esc(d.slug) + '</div>' : '') +
     '<div class="tile-meta"><span class="tile-time">' + _esc(d.time || '') + '</span><span class="status-pill ' + state + '">' + stateLabel + '</span></div>' +
@@ -493,7 +512,7 @@ function _backlogTileHTML(d) {
   const state = draftState(d);
   const stateLabel = state === 'borrador' ? 'sin aprobar' : state;
   return '<div class="draft-tile backlog-tile" data-id="' + _esc(d.id) + '">' +
-    '<div class="tile-cover"><div class="tile-badge">Growth Systems</div><div class="tile-cover-title">' + _esc(cover.title || '') + '</div><div class="tile-cover-foot">Cover · 1/' + ((d.slides||[]).length || '?') + '</div></div>' +
+    '<div class="tile-cover"><div class="tile-badge">' + _esc(BRAND.brand) + '</div><div class="tile-cover-title">' + _esc(cover.title || '') + '</div><div class="tile-cover-foot">Cover · 1/' + ((d.slides||[]).length || '?') + '</div></div>' +
     '<div class="tile-title">' + _esc(d.title || cover.title || '') + '</div>' +
     (d.slug ? '<div class="tile-slug" title="Di esto en chat: aprueba ' + _esc(d.slug) + '">→ ' + _esc(d.slug) + '</div>' : '') +
     '<div class="tile-meta"><span class="tile-time" style="color:#92400e">sin fecha</span><span class="status-pill ' + state + '">' + stateLabel + '</span></div>' +
@@ -539,8 +558,8 @@ function renderStats() {
 }
 function slideHTML(s, idx) {
   const nBig = String(idx+1).padStart(2,'0');
-  const foot = '<div class="s-foot"><span style="font-weight:700;color:#fff">growth<span style="color:var(--mint)">4u</span></span><span>@alfonso</span></div>';
-  if (s.type === 'cover') return '<div class="slide cover"><div class="s-num">' + nBig + '</div><div class="brand-top"><span class="dot"></span>Growth Systems</div><div class="s-body-wrap"><div class="s-title">' + _esc(s.title) + '</div>' + (s.sub ? '<div class="s-sub">' + _esc(s.sub) + '</div>' : '') + '</div>' + foot + '</div>';
+  const foot = '<div class="s-foot"><span style="font-weight:700;color:#fff">' + _esc(BRAND.brand) + '</span><span>' + _esc(BRAND.handle) + '</span></div>';
+  if (s.type === 'cover') return '<div class="slide cover"><div class="s-num">' + nBig + '</div><div class="brand-top"><span class="dot"></span>' + _esc(BRAND.brand) + '</div><div class="s-body-wrap"><div class="s-title">' + _esc(s.title) + '</div>' + (s.sub ? '<div class="s-sub">' + _esc(s.sub) + '</div>' : '') + '</div>' + foot + '</div>';
   if (s.type === 'cta') return '<div class="slide cta"><div class="s-num">' + nBig + '</div><div class="brand-top"><span class="dot"></span>Tu turno</div><div class="s-body-wrap"><div class="s-title">' + _esc(s.title) + '</div><div class="s-text">' + _esc(s.text) + '</div></div>' + foot + '</div>';
   return '<div class="slide"><div class="s-num">' + nBig + '</div><div class="brand-top"><span class="dot"></span>' + _esc(s.title || '') + '</div><div class="s-body-wrap"><div class="s-text">' + _esc(s.text || '') + '</div></div>' + foot + '</div>';
 }
@@ -551,7 +570,7 @@ function openDraft(id) {
   document.getElementById('slideDots').innerHTML = (d.slides||[]).map((_,i) => '<span class="' + (i===0?'on':'') + '"></span>').join('');
   renderSlide();
   const dayName = d.day || (d.date ? new Date(d.date).toLocaleDateString('es-ES', { weekday: 'long' }) : '');
-  document.getElementById('liPreview').innerHTML = '<div class="pub-linkedin"><div class="li-header"><div class="li-avatar">A</div><div><div class="li-name">Alfonso Sainz de Baranda</div><div class="li-title">CGO · Growth Systems</div><div class="li-when">Programado · ' + _esc(dayName) + ' ' + _esc(d.time||'') + ' · ' + HASHTAGS_PREVIEW + '</div></div></div><div class="li-body">' + _esc(d.postText || '') + '</div><div class="li-carousel-hint"><span class="li-cs-icon">▶</span><span>Carrusel ' + ((d.slides||[]).length) + ' slides</span></div></div>';
+  document.getElementById('liPreview').innerHTML = '<div class="pub-linkedin"><div class="li-header"><div class="li-avatar">' + _esc((BRAND.name || '?').charAt(0)) + '</div><div><div class="li-name">' + _esc(BRAND.name) + '</div><div class="li-title">' + _esc([BRAND.role, BRAND.brand].filter(Boolean).join(' · ')) + '</div><div class="li-when">Programado · ' + _esc(dayName) + ' ' + _esc(d.time||'') + ' · ' + HASHTAGS_PREVIEW + '</div></div></div><div class="li-body">' + _esc(d.postText || '') + '</div><div class="li-carousel-hint"><span class="li-cs-icon">▶</span><span>Carrusel ' + ((d.slides||[]).length) + ' slides</span></div></div>';
   document.getElementById('modalMeta').innerHTML = '<strong>' + _esc(d.userTake || '—') + '</strong> · anclaje: <strong>' + _esc(d.userAnclaje || '—') + '</strong> · CTA: <strong>' + _esc(d.cta || '—') + '</strong>';
   updatePublishBtn();
   document.getElementById('modal').classList.add('open');
@@ -620,7 +639,7 @@ def main():
     workspace = find_workspace_root()
     news = load_news(workspace)
     drafts = load_drafts(workspace)
-    html = build_unified_html(news, drafts)
+    html = build_unified_html(news, drafts, load_brand(workspace))
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     with open(output_path, 'w', encoding='utf-8') as f:
         f.write(html)

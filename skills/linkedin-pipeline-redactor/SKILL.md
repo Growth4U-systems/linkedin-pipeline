@@ -1,9 +1,18 @@
 ---
 name: linkedin-pipeline-redactor
-description: Redacta drafts de LinkedIn (post + carrusel 9 slides) para {{USER_NAME}} a partir de un payload de noticias seleccionadas (entregado inline por linkedin-pipeline-curator o por mensaje directo del usuario). Activa cuando el usuario diga "redacta drafts pendientes", "procesa estos items", "monta los drafts de LinkedIn", "escribe los posts pendientes", o cuando llegue un payload con items aprobados. Clasifica cada item por tipo (dato_cifra, hot_take, launch, framework_playbook, caso_historia, tendencia_report, plataforma_cambia) y diseña 2-3 preguntas adaptadas via AskUserQuestion. Recoge takes/anclajes/CTA, redacta cada draft en voz {{USER_NAME}} ({{USER_ROLE}}, sin emojis, sin AI-writing), construye 9 slides, escribe a OUTPUTS/drafts/{id}.json y refresca el artifact linkedin-content-pipeline (que solo lee del disco).
+description: Redacta drafts de LinkedIn (post + carrusel 9 slides) para {{USER_NAME}} a partir de un payload de noticias seleccionadas (entregado inline por linkedin-pipeline-curator o por mensaje directo del usuario). Activa también con las órdenes cortas sobre drafts ya escritos: "aprueba [slug o id]" (con o sin fecha y hora), "publicado [slug]", "ya lo he publicado". Activa cuando el usuario diga "redacta drafts pendientes", "procesa estos items", "monta los drafts de LinkedIn", "escribe los posts pendientes", o cuando llegue un payload con items aprobados. Clasifica cada item por tipo (dato_cifra, hot_take, launch, framework_playbook, caso_historia, tendencia_report, plataforma_cambia) y diseña 4 preguntas adaptadas via AskUserQuestion. Recoge takes/anclajes/CTA, redacta cada draft en voz {{USER_NAME}} ({{USER_ROLE}}, sin emojis, sin AI-writing), construye 9 slides, escribe a OUTPUTS/drafts/{id}.json y refresca el artifact linkedin-content-pipeline (que solo lee del disco).
 ---
 
 # LinkedIn Pipeline Redactor (v2 — payload inline)
+
+## Órdenes cortas (antes de nada)
+
+Si el mensaje es una de estas órdenes, haz solo esto y para. Localiza la carpeta con el bloque `ROOT` del Step 6 y busca el draft en `$ROOT/OUTPUTS/drafts/*.json` por `slug` o por `id`. Si hay varios que encajan, pregunta cuál con `AskUserQuestion`.
+
+- **"aprueba [slug] [día y hora opcionales]"**: pon `approved: true`. Si da día y hora, rellena `date` (YYYY-MM-DD) y `time` (HH:MM); si el draft no tiene fecha y no la da, pregúntala. "aprueba todos los pendientes" aprueba todos los que tengan `approved: false` y fecha.
+- **"publicado [slug]"** o **"ya lo he publicado"** (modo manual): pon `published: true` y `publishedAt` con la hora actual. Si no dice cuál y solo hay uno con `readyToPost: true` y `published: false`, es ese.
+
+Después regenera el panel (Step 7) y confirma en una línea: `✓ [slug] aprobado para [día] [hora]` o `✓ [slug] marcado como publicado`.
 
 Convierte items aprobados (noticias o ángulos manuales) en drafts completos: post text + carrusel 9 slides en la voz de {{USER_NAME}}. Las preguntas se adaptan al TIPO de item — plantilla fija produce drafts superficiales.
 
@@ -341,9 +350,19 @@ NUNCA inventes cifras de clientes sin marcarlas. Es la regla más importante.
 ## Step 6 — Escribir los drafts a disco
 
 Para cada draft, escribe a:
-`{MOUNT}/{{FOLDER_NAME}}/OUTPUTS/drafts/{id}.json`
+`$ROOT/OUTPUTS/drafts/{id}.json`
 
-Donde `{MOUNT}` se resuelve con `MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)`.
+Donde `$ROOT` es la carpeta del pipeline (vale en Claude Code y en Cowork):
+
+```bash
+# Carpeta del pipeline (vale en Claude Code y en Cowork)
+ROOT="${LINKEDIN_PIPELINE_FOLDER:-{{PIPELINE_ROOT}}}"
+if [ ! -d "$ROOT/OUTPUTS" ]; then
+  MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)
+  ROOT="$MNT/{{FOLDER_NAME}}"
+fi
+[ -d "$ROOT/OUTPUTS" ] || { echo "No encuentro la carpeta del pipeline (OUTPUTS/). Para y avisa al usuario."; exit 1; }
+```
 
 ID del draft: `d-YYYY-MM-DD-N` donde N empieza en 1 para el batch del día. Si hoy ya hay drafts d-2026-04-29-1 y d-2026-04-29-2, el siguiente es d-2026-04-29-3.
 
@@ -383,7 +402,7 @@ Estructura JSON:
 
 **REGLAS DE ESTADO (críticas):**
 - `approved: false` SIEMPRE en drafts recién redactados. {{USER_NAME}} debe aprobar explícitamente cada draft con "aprueba d-XXX" antes de que el publisher (scheduled task `publish-due-drafts` 8:00am) los suba a Metricool. Nunca pongas `approved: true` automáticamente.
-- `published: false` SIEMPRE inicial. Solo el publisher cambia este flag a `true` después de subirlo a Metricool con éxito.
+- `published: false` SIEMPRE inicial. Lo cambia a `true` el publisher tras subirlo a Metricool, o tú cuando {{USER_NAME}} diga "publicado [slug]" (modo manual: lo publicó él).
 - `date` y `time` opcionales pero recomendados. Si {{USER_NAME}} no quiere programar todavía (caso "déjame esto en backlog"), pon `date: null` (o omite el campo). El draft entonces aparece en la sección "Backlog · drafts sin programar" del artifact.
 
 Crea la carpeta si no existe (`mkdir -p`).
@@ -399,19 +418,27 @@ Pasos exactos:
 1. Ejecuta el script Python builder vía bash:
 
 ```bash
-MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)
-SCRIPT="$MNT/{{FOLDER_NAME}}/OUTPUTS/_internal/scripts/build_artifact_html.py"
-OUT_HTML="$MNT/{{FOLDER_NAME}}/OUTPUTS/_internal/built/pipeline.html"
+# Carpeta del pipeline (vale en Claude Code y en Cowork)
+ROOT="${LINKEDIN_PIPELINE_FOLDER:-{{PIPELINE_ROOT}}}"
+if [ ! -d "$ROOT/OUTPUTS" ]; then
+  MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)
+  ROOT="$MNT/{{FOLDER_NAME}}"
+fi
+[ -d "$ROOT/OUTPUTS" ] || { echo "No encuentro la carpeta del pipeline (OUTPUTS/). Para y avisa al usuario."; exit 1; }
+SCRIPT="$ROOT/OUTPUTS/_internal/scripts/build_artifact_html.py"
+OUT_HTML="$ROOT/OUTPUTS/_internal/built/pipeline.html"
 python3 "$SCRIPT" "$OUT_HTML"
 ```
 
 El script lee TODOS los drafts en `OUTPUTS/drafts/*.json` + los news JSONs existentes y produce un HTML standalone con datos embebidos. Los news del Pool se preservan automáticamente porque el builder los relee.
 
-2. Llama `mcp__cowork__update_artifact` con:
-- `id`: `linkedin-content-pipeline`
+2. **Solo en Cowork** (si tienes `mcp__cowork__update_artifact`), súbelo al artifact:
+- `id`: `{{ARTIFACT_ID}}`
 - `update_summary`: `+N drafts redactados [fecha]`
-- `html_path`: `/Users/alfonsosb/PROJECTS/Cowork/curso-claude/demo-curso-vacio/PROJECTS/{{FOLDER_NAME}}/OUTPUTS/_internal/built/pipeline.html`
+- `html_path`: ruta absoluta de `$OUT_HTML` en el ordenador del usuario
 - `mcp_tools`: `[]`
+
+   **En Claude Code** no hay artifact: el panel es `$OUT_HTML`. Dale la ruta al usuario para abrirlo en el navegador.
 
 Si el script falla (no existe, error Python), no bloquea — los drafts ya están escritos. Reporta el error en el resumen final del Step 8 y dile al usuario que regenere manualmente con "actualiza el pipeline".
 
@@ -425,7 +452,7 @@ Listos [N] drafts:
 - d-2026-04-29-2 [titular corto] · miércoles 08:45
 - d-2026-04-29-3 [titular corto] · jueves 09:15
 
-Pulsa Refrescar en el artifact para verlos en el calendario.
+Pulsa Refrescar en el panel para verlos en el calendario.
 ```
 
 Si has marcado cifras con `[verifica cifra]` en algún draft, lístalas:

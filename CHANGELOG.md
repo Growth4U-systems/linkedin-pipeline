@@ -1,5 +1,36 @@
 # CHANGELOG
 
+## v3.0.0 — 2026-12-08 · Claude Code o Cowork, y publicación sin Metricool
+
+El pipeline ya no depende de Cowork. Se instala con el mismo prompt en Claude Code (app de escritorio o terminal) y en Cowork.
+
+### Changed
+
+- **`BOOTSTRAP_PROMPT.md`**: el Step 0 detecta el entorno (`/sessions/*/mnt` = Cowork; si no, Claude Code con la carpeta de trabajo). En Claude Code las skills se instalan en `.claude/skills/` y el panel es un HTML que se abre en el navegador; en Cowork sigue el `.skill` y el artifact. Lee también la ficha del `CLAUDE.md` si no hay `ABOUT-ME/`.
+- **Skills y tareas programadas**: resuelven la carpeta con `LINKEDIN_PIPELINE_FOLDER`, luego `{{PIPELINE_ROOT}}` (ruta absoluta que pone el bootstrap) y, si no existe, `/sessions/*/mnt/{{FOLDER_NAME}}`. Subir el artifact y avisar por Slack pasan a ser opcionales.
+- **Metricool opcional**: `publish_due_drafts.py` tiene modo `manual` (`--manual` o `LINKEDIN_PUBLISH_MODE=manual`), que deja el texto y el carrusel PDF en `OUTPUTS/listos-para-publicar/`. Sin credenciales de Metricool pasa solo a modo manual. El bootstrap pregunta el modo en el Step 1.
+- **Slack opcional**: `SLACK_USER_ID=none` avisa en la propia app.
+- **Firma propia**: el carrusel y el panel leen `TEMPLATES/brand.json` (`brand`, `handle`, `name`, `role`), que escribe el bootstrap. Antes llevaban fijo «@alfonso · Growth Systems».
+- **Órdenes cortas en el redactor**: «aprueba [slug] [día hora]» y «publicado [slug]» actualizan el draft sin pasar por el flujo de redacción.
+- El bootstrap instala `pillow`, `playwright` y `requests` (el carrusel PDF los necesita también en modo manual) y valida Metricool con `--test-credentials`.
+
+### Removed
+
+- `skills/*.skill`: zips viejos con rutas de un ordenador concreto. El bootstrap los genera en la instalación desde las carpetas de `skills/`.
+- `HOW_TO_APPLY.md`: instrucciones de una sola vez para aplicar la v2.
+
+### Fixed
+
+- `publish_due_drafts.py` llamaba a `schedule_post()` con argumentos que no coincidían con su firma: la publicación en Metricool fallaba siempre. Ahora usa `schedule_post(text, pdf_b64, publication_dt, config)` y la zona horaria de `METRICOOL_TIMEZONE`.
+- `draft_to_carousel_html.py` buscaba el logo en dos rutas fijas de un ordenador concreto. Ahora lo busca en `TEMPLATES/` de la carpeta del pipeline.
+- El redactor tenía fija la ruta del artifact de un ordenador concreto.
+- Con `LINKEDIN_PUBLISH_MODE=metricool` y sin credenciales, la tarea de las 8:00 fallaba cada día. Ahora pasa a manual.
+- Un draft ya preparado (`readyToPost`) no se vuelve a procesar, en ningún modo; un draft sin texto da error en vez de un `.txt` vacío.
+
+### Conocido
+
+- El panel (`build_artifact_html.py`) trae fijos los 5 sectores por defecto: con sectores propios, las noticias se guardan y el chat las lista, pero el panel no las pinta.
+
 ## v2.0.0 — 2026-04-30 · Refactor cero-fricción
 
 Refactor completo basado en feedback de instalación real. Objetivo: que un usuario nuevo del repo no tenga que tocar nada hardcodeado. Todo se rellena en runtime desde `ABOUT-ME/` o desde `AskUserQuestion`.
