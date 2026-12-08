@@ -13,7 +13,19 @@ Lo no obvio: {{USER_NAME}} quiere ver TODO en el chat (no en un artifact), elegi
 
 ## Step 1 — Localizar y leer el batch
 
-Resuelve el mount con bash: `MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)`. La carpeta del batch vive en `"$MNT/{{FOLDER_NAME}}/OUTPUTS/news/"`.
+Resuelve la carpeta del pipeline con bash (vale en Claude Code y en Cowork):
+
+```bash
+# Carpeta del pipeline (vale en Claude Code y en Cowork)
+ROOT="${LINKEDIN_PIPELINE_FOLDER:-{{PIPELINE_ROOT}}}"
+if [ ! -d "$ROOT/OUTPUTS" ]; then
+  MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)
+  ROOT="$MNT/{{FOLDER_NAME}}"
+fi
+[ -d "$ROOT/OUTPUTS" ] || { echo "No encuentro la carpeta del pipeline (OUTPUTS/). Para y avisa al usuario."; exit 1; }
+```
+
+La carpeta del batch vive en `"$ROOT/OUTPUTS/news/"`.
 
 Lee:
 1. `OUTPUTS/news/_meta.json` — para validar que el batch existe y cuándo se generó.

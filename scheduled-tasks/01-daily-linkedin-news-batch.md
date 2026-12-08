@@ -3,13 +3,17 @@
 ## Configuración
 - Cron: `8 7 * * *` (cada día 7:08am hora local)
 - Notify on completion: sí
-- Tools: WebSearch, mcp__workspace__bash, mcp__cowork__update_artifact, slack_send_message
+- Tools: WebSearch, Bash; opcionales: mcp__cowork__update_artifact (solo Cowork), slack_send_message
 
-## Cómo crearla en Cowork
-1. Sidebar Scheduled Tasks → Create new
-2. Pega el prompt de abajo (con todos los `{{}}` ya sustituidos por el bootstrap)
-3. taskId: `daily-linkedin-news-batch`
-4. cronExpression: `8 7 * * *`
+## Cómo se crea (Claude Code o Cowork)
+El bootstrap la crea con `mcp__scheduled-tasks__create_scheduled_task`, que existe en las dos apps:
+- taskId: `daily-linkedin-news-batch`
+- cronExpression: `8 7 * * *`
+- prompt: el de abajo, con todos los `{{}}` ya sustituidos
+
+A mano: en la barra lateral, Tareas programadas → Nueva, y pega el prompt.
+
+Ojo: una tarea programada corre con la app abierta y el ordenador despierto. Si a las 7:08 está cerrado, corre al abrirla.
 
 ---
 
@@ -22,9 +26,8 @@ Genera el batch diario de noticias LinkedIn de {{USER_NAME}} ({{COMPANY_NAME}}) 
 1. WebSearch los 5 sectores en paralelo → 25 noticias frescas (<48h)
 2. Genera proposedAngle por noticia en voz {{USER_NAME}}
 3. Escribe 6 archivos JSON en OUTPUTS/news/ ({{SECTORS_LIST}}.json + _meta.json)
-4. Regenera el artifact unificado vía build_artifact_html.py
-5. Push artifact vía mcp__cowork__update_artifact
-6. DM Slack al user_id {{SLACK_USER_ID}}
+4. Regenera el panel vía build_artifact_html.py (y en Cowork, súbelo al artifact)
+5. Avisa: DM de Slack a {{SLACK_USER_ID}} o, sin Slack, en tu mensaje final
 
 ### Sectores a rastrear
 {{SECTORS_DETAILED}}
@@ -48,17 +51,24 @@ Anti-AI-writing rules: {{FORBIDDEN_WORDS}}
 NUNCA inventes cifras. Si no tienes dato, marca "[verifica cifra]". Los clientes ancla disponibles para cifras reales son: {{ANCHOR_CLIENTS}}.
 
 ### Path de escritura
-MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)
-DIR="$MNT/{{FOLDER_NAME}}/OUTPUTS/news/"
+# Carpeta del pipeline (vale en Claude Code y en Cowork)
+ROOT="${LINKEDIN_PIPELINE_FOLDER:-{{PIPELINE_ROOT}}}"
+if [ ! -d "$ROOT/OUTPUTS" ]; then
+  MNT=$(ls -d /sessions/*/mnt 2>/dev/null | head -1)
+  ROOT="$MNT/{{FOLDER_NAME}}"
+fi
+[ -d "$ROOT/OUTPUTS" ] || { echo "No encuentro la carpeta del pipeline (OUTPUTS/). Para y avisa al usuario."; exit 1; }
+DIR="$ROOT/OUTPUTS/news/"
 
-### Tras escribir JSONs, ejecuta builder y push
-SCRIPT="$MNT/{{FOLDER_NAME}}/OUTPUTS/_internal/scripts/build_artifact_html.py"
-OUT="$MNT/{{FOLDER_NAME}}/OUTPUTS/_internal/built/pipeline.html"
+### Tras escribir JSONs, regenera el panel
+SCRIPT="$ROOT/OUTPUTS/_internal/scripts/build_artifact_html.py"
+OUT="$ROOT/OUTPUTS/_internal/built/pipeline.html"
 python3 "$SCRIPT" "$OUT"
 
-mcp__cowork__update_artifact con id={{ARTIFACT_ID}} + html_path absoluto + mcp_tools=[]
+Si tienes la herramienta `mcp__cowork__update_artifact` (Cowork), sube el panel: id={{ARTIFACT_ID}}, html_path = ruta absoluta de "$OUT", mcp_tools=[]. Si no la tienes (Claude Code), no hagas nada más: el panel es ese fichero y se abre en el navegador.
 
-### DM Slack a {{SLACK_USER_ID}}
+### Aviso a {{USER_NAME}} (DM Slack a {{SLACK_USER_ID}} o mensaje final)
+Si {{SLACK_USER_ID}} es "none" o no tienes herramienta de Slack, no mandes nada a Slack: el aviso es tu mensaje final de esta ejecución, que la app muestra como notificación.
 Resumen del batch:
 - Sectores procesados: {{SECTORS_LIST}}
 - Top titular por sector
@@ -66,7 +76,7 @@ Resumen del batch:
 
 ### Errores
 - Si WebSearch no responde: marca el sector como `error: "search timeout"` en su JSON, sigue con los demás.
-- Si menos de 3 sectores tienen items frescos: alerta en el DM Slack para que {{USER_NAME}} sepa que el batch es flojo.
+- Si menos de 3 sectores tienen items frescos: dilo en el aviso para que {{USER_NAME}} sepa que el batch es flojo.
 ```
 
 ---
@@ -83,5 +93,6 @@ Resumen del batch:
 | `{{SECTORS_LIST}}` | IDs separados por coma (ej: `ai-mkt,growth-cac,...`) |
 | `{{SECTORS_DETAILED}}` | Lista detallada por sector con label/tag/color |
 | `{{FOLDER_NAME}}` | Nombre del folder elegido en Step 1 |
-| `{{SLACK_USER_ID}}` | Resuelto vía slack_search_users con nombre del user |
+| `{{PIPELINE_ROOT}}` | Ruta absoluta de la carpeta del pipeline |
+| `{{SLACK_USER_ID}}` | Resuelto vía slack_search_users con nombre del user, o `none` |
 | `{{ARTIFACT_ID}}` | Default `linkedin-content-pipeline`, configurable |

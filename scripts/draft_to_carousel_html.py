@@ -16,11 +16,31 @@ import base64
 import html as html_lib
 
 
-# Logo Growth4U (light mode, blanco sobre fondos oscuros)
+# Logo (light mode, blanco sobre fondos oscuros)
+# Busca el logo en TEMPLATES/ de la carpeta del pipeline (el bootstrap copia ahí assets/Logo-light.png).
+# El script vive en OUTPUTS/_internal/scripts/, así que la carpeta del pipeline está tres niveles arriba.
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_ROOT = os.environ.get("LINKEDIN_PIPELINE_FOLDER") or os.path.normpath(os.path.join(_HERE, "..", "..", ".."))
 LOGO_PATH_CANDIDATES = [
-    "/sessions/zealous-admiring-euler/mnt/TEMPLATES/Logo Growth4U light mode.png",
-    "/Users/alfonsosb/PROJECTS/Cowork/curso-claude/demo-curso-vacio/TEMPLATES/Logo Growth4U light mode.png",
+    os.path.join(_ROOT, "TEMPLATES", "Logo-light.png"),
+    os.path.join(_ROOT, "TEMPLATES", "logo.png"),
+    os.path.normpath(os.path.join(_HERE, "..", "assets", "Logo-light.png")),  # ejecutado desde el repo
 ]
+
+
+def load_brand():
+    """Firma del carrusel desde TEMPLATES/brand.json: {"brand": "Mi Empresa", "handle": "@mi-usuario"}.
+    El bootstrap lo crea con los datos del usuario. Sin el fichero, el carrusel sale sin firma."""
+    path = os.path.join(_ROOT, "TEMPLATES", "brand.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        data = {}
+    return {"brand": data.get("brand", ""), "handle": data.get("handle", "")}
+
+
+BRAND = load_brand()
 
 
 def load_logo_b64():
@@ -44,15 +64,16 @@ def slide_html(slide, idx, total, logo_uri):
     text = slide.get("text", "")
 
     # Footer con logo PNG si está disponible, fallback a wordmark de texto
+    firma = " · ".join(x for x in (BRAND["handle"], BRAND["brand"]) if x)
     if logo_uri:
-        foot = f'<div class="s-foot"><img class="logo-img" src="{logo_uri}" alt="Growth4U"><span class="handle">@alfonso · Growth Systems</span></div>'
+        foot = f'<div class="s-foot"><img class="logo-img" src="{logo_uri}" alt="{esc(BRAND["brand"]) or "logo"}"><span class="handle">{esc(firma)}</span></div>'
     else:
-        foot = '<div class="s-foot"><span class="wm">growth<span class="m">4u</span></span><span class="handle">@alfonso · Growth Systems</span></div>'
+        foot = f'<div class="s-foot"><span class="wm">{esc(BRAND["brand"])}</span><span class="handle">{esc(BRAND["handle"])}</span></div>'
 
     if typ == "cover":
         return f'''<div class="slide cover">
   <div class="s-num">{n_big}</div>
-  <div class="brand-top"><span class="dot"></span>Growth Systems</div>
+  <div class="brand-top"><span class="dot"></span>{esc(BRAND["brand"])}</div>
   <div class="s-body-wrap">
     <h1 class="s-title">{esc(title)}</h1>
     {f'<div class="s-sub">{esc(sub)}</div>' if sub else ''}
@@ -116,7 +137,7 @@ def main():
 
     logo_uri = load_logo_b64()
     if logo_uri:
-        print(f"  📷 Logo Growth4U PNG cargado ({len(logo_uri)} chars)", file=sys.stderr)
+        print(f"  📷 Logo PNG cargado ({len(logo_uri)} chars)", file=sys.stderr)
     else:
         print("  ⚠️  Logo PNG no encontrado, usando wordmark texto", file=sys.stderr)
 
